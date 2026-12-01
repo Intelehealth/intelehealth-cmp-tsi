@@ -27,6 +27,14 @@
       "type": "string",
       "maxLength": 100
     },
+    "nominee_id": {
+      "type": "string",
+      "maxLength": 50
+    },
+    "nominee_relationship": {
+      "type": "string",
+      "maxLength": 30
+    },
     "subject": {
       "type": "string"
     },

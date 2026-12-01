@@ -140,6 +140,7 @@ Postgres init scripts in `db/` run **once** when the data volume is first create
 | `40_dpr_right_code_fk.sql` | `dpr_request.right_code` references `dpr_right_type`. The one row written before the six codes were fixed (`ACCESS`) is corrected to `DATA_ACCESS_REQUEST` first; any other unknown code is reported and left, and the key then checks new rows only. |
 | `41_dpr_status_sync.sql` | `dpr_request` follows its grievance (tied by `request_ref` = `grievances.reference_number`): trigger `trg_grievances_sync_to_dpr_request` copies status (`RESOLVED`/`CLOSED` to `CLOSED`, `ESCALATED` to `IN_PROGRESS`), the assigned officer, `acknowledged_at`, `closed_at`, `responded_at`, and the outcome and its reason on resolution; a reopened grievance reopens the request. |
 | `42_dpr_request_intake.sql` | Rights requests are taken in `dpr_request` (`submit_grievance` inserts there, as the request form's API does). Trigger `trg_dpr_request_before_insert` sets `request_ref` (`DPR00000001`) and `due_date` from `dpr_right_type.sla_days`; `trg_dpr_request_after_insert` makes the request's `grievances` row through `dpr_request_to_grievance()`. A session with no `app.enc_key` gets its request inserted with no grievance (a warning, never an error); the worker's `dpr_backfill` sweep makes and routes it. |
+| `43_dpr_request_by_right.sql` | A request is filed in the table of its right, not always in `grievances`: `COMPLAINT_REQUEST` in `grievances`, `DATA_ACCESS_REQUEST` in `access_requests`, `ERASURE_REQUEST` in `erasure_requests`, `WITHDRAWAL_REQUEST` in `dpr_withdraw_requests`, `CORRECTION_REQUEST` in `data_correction_requests` (status `PENDING`, placeholders for the field and value), `NOMINATE_REQUEST` in `nominations` (status `PENDING`). Adds `nominee_identifier` and `nominee_relationship_code` to `dpr_request` and `request_ref` to `data_correction_requests` and `nominations`. `dpr_request_route()` replaces `dpr_request_to_grievance()`; apply it with the application stopped. |
 
 **Existing deployments** that already have a Postgres volume must apply `13`–`41` manually (each of `13`–`41` is idempotent; `01`–`12` are for an empty database only). Example:
 
@@ -157,7 +158,8 @@ for f in db/13_breach_notification_deadline.sql db/14_nomination_data_correction
          db/35_evidence_ip_encryption.sql db/36_pii_reveal_permission.sql \
          db/37_p16_remediation.sql db/38_dpr_request.sql \
          db/39_dpr_request_rls.sql db/40_dpr_right_code_fk.sql \
-         db/41_dpr_status_sync.sql db/42_dpr_request_intake.sql; do
+         db/41_dpr_status_sync.sql db/42_dpr_request_intake.sql \
+         db/43_dpr_request_by_right.sql; do
   psql "$DATABASE_URL" -f "$f"
 done
 ```

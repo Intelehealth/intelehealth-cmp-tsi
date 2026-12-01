@@ -756,29 +756,33 @@ def test_grievance_category_routes_to_its_department_else_the_dpo(tx):
 
         with pytest.raises(ApiError) as exc:
             service.set_grievance_routing(
-                _ctx(fid, {"grievance_type": "CORRECTION_REQUEST", "department": "Records", "operator_id": outsider})
+                _ctx(fid, {"grievance_type": "ERASURE_REQUEST", "department": "Records", "operator_id": outsider})
             )
         assert exc.value.status == 404, "an officer from another tenant must not be routable"
         service.set_grievance_routing(
-            _ctx(fid, {"grievance_type": "correction_request", "department": "Medical Records", "operator_id": records})
+            _ctx(fid, {"grievance_type": "erasure_request", "department": "Medical Records", "operator_id": records})
         )
 
         def submit(kind):
+            # A request is routed in the table of its right (db/43), found by its reference.
+            table = {"ERASURE_REQUEST": "erasure_requests", "COMPLAINT_REQUEST": "grievances"}[kind]
             ctx = _ctx(fid, {"user_id": "asha", "type": kind, "subject": "s", "description": "d"})
-            gid = service.submit_grievance(ctx)["grievance_id"]
-            cur.execute("SELECT status, assigned_dpo_user_id, department FROM grievances WHERE id = %s", (gid,))
+            ref = service.submit_grievance(ctx)["reference_number"]
+            cur.execute(
+                f"SELECT status, assigned_dpo_user_id, department FROM {table} WHERE reference_number = %s", (ref,)
+            )
             row = cur.fetchone()
             return row["status"], str(row["assigned_dpo_user_id"]), row["department"]
 
-        routed = submit("CORRECTION_REQUEST")
+        routed = submit("ERASURE_REQUEST")
         fallback = submit("COMPLAINT_REQUEST")
         listing = {r["grievance_type"]: r for r in service.list_grievance_routing(_ctx(fid, {}))}
 
-        service.set_grievance_routing(_ctx(fid, {"grievance_type": "CORRECTION_REQUEST", "remove": True}))
-        after_removal = submit("CORRECTION_REQUEST")
+        service.set_grievance_routing(_ctx(fid, {"grievance_type": "ERASURE_REQUEST", "remove": True}))
+        after_removal = submit("ERASURE_REQUEST")
     assert routed == ("NEW", records, "Medical Records")
     assert fallback == ("NEW", dpo, "DPO")
-    assert listing["CORRECTION_REQUEST"]["department"] == "Medical Records"
+    assert listing["ERASURE_REQUEST"]["department"] == "Medical Records"
     assert listing["COMPLAINT_REQUEST"]["department"] == "DPO"
     assert after_removal == ("NEW", dpo, "DPO")
 

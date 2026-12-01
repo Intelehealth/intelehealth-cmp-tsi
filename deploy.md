@@ -1,8 +1,17 @@
 # Deploying the dpr_request intake
 
-Rights requests are taken in `dpr_request`; a database trigger makes the `grievances` row the DPO console works. This note is the rollout of that change: migrations `db/38` to `db/42` and the new CMP server and worker.
+Rights requests are taken in `dpr_request`, and the database files each one in the table of its right. This note is the rollout of that change: migrations `db/38` to `db/43` and the CMP server and worker that go with them.
 
-The database steps are scripted in `scripts/rollout_dpr_intake.sh`.
+| `right_code` | Filed in |
+| --- | --- |
+| `COMPLAINT_REQUEST` | `grievances` |
+| `DATA_ACCESS_REQUEST` | `access_requests` |
+| `ERASURE_REQUEST` | `erasure_requests` |
+| `WITHDRAWAL_REQUEST` | `dpr_withdraw_requests` |
+| `CORRECTION_REQUEST` | `data_correction_requests`, status `PENDING`, placeholders for field and value |
+| `NOMINATE_REQUEST` | `nominations`, status `PENDING` |
+
+The checks before and after are scripted in `scripts/rollout_dpr_intake.sh`.
 
 ## Before you start
 
@@ -13,43 +22,58 @@ The database steps are scripted in `scripts/rollout_dpr_intake.sh`.
   export DATABASE_URL='postgresql://tsi_admin:<password>@127.0.0.1:5432/tsi_cms'
   ```
 
-- The Intelehealth fiduciary row has `primary_domain = 'intelehealth.org'`. Without it the new CMP answers 503 and requests from the form never get a grievance. `preflight` checks this.
+- The Intelehealth fiduciary row has `primary_domain = 'intelehealth.org'`. Without it the CMP answers 503 and requests from the form are never filed. `preflight` checks this.
 
-## Steps
+## Steps on the server (installed with `install-helper`)
+
+The source checkout is `/home/ubuntu/intelehealth-cmp-tsi`; the running copy is `/opt/tsi-cms`, which only `upgrade.sh` changes.
 
 ```bash
-scripts/rollout_dpr_intake.sh preflight     # 1. read-only checks, changes nothing
-scripts/rollout_dpr_intake.sh migrate       # 2. backup, apply db/38 to db/42, verify
-# 3. deploy the new CMP server AND worker
-scripts/rollout_dpr_intake.sh post-deploy   # 4. after the worker has run one cycle
+cd /home/ubuntu/intelehealth-cmp-tsi
+git status --short                              # only: ?? install-helper/install.conf
+git pull --ff-only origin ih-cmp-suite
+
+bash scripts/rollout_dpr_intake.sh preflight    # read-only, changes nothing
+sudo bash install-helper/upgrade.sh             # stop, backup, migrate, start
+cat /opt/tsi-cms/REVISION                       # the commit just pulled
+sudo bash install-helper/smoke-test.sh
+
+bash scripts/rollout_dpr_intake.sh post-deploy  # after the worker has run one cycle
 ```
 
-The order matters:
+`upgrade.sh` stops the server and the worker, syncs the code, takes a backup to `/var/backups/tsi-cms`, applies every migration from 13 up, and starts both. If it fails the services stay stopped and that backup is the rollback point.
 
-- **Migrations first, code second.** Step 2 is safe with the old CMP still running: it keeps writing `grievances` directly, and requests from the form gain a reference and a due date.
-- **Never deploy the new CMP before step 2.** Without `db/42` a submitted request gets no reference and no grievance.
-- **Deploy the worker with the server.** The worker's `dpr_backfill` sweep makes the grievance for every request inserted by a session with no encryption key, which is every request from the form.
+## Why the migration and the code go together
 
-Step 3 depends on the host:
+- `db/43` drops `dpr_request_to_grievance()`. The worker of the release before it calls that function every cycle, so `db/43` must not be applied while that worker runs.
+- The new server and worker file every request through functions `db/43` creates, so they must not start before it is applied.
 
-| Host | Command |
-| --- | --- |
-| Installed with `install-helper` (systemd) | `sudo bash install-helper/upgrade.sh` (it also takes a backup and applies every migration from 13 up) |
-| Docker stack | `scripts/local/shell_scripts/deploy.sh` |
+`upgrade.sh` does both in the right order. Do not apply `db/43` by hand ahead of the deploy.
+
+On a host where migrations are applied by hand, stop the server and worker, then:
+
+```bash
+APP_STOPPED=1 scripts/rollout_dpr_intake.sh migrate    # backup, apply db/38 to db/43, verify
+# start the new CMP server and worker
+scripts/rollout_dpr_intake.sh post-deploy
+```
+
+`migrate` refuses to run without `APP_STOPPED=1`.
 
 ## What each mode does
 
 | Mode | Does |
 | --- | --- |
-| `preflight` | Checks the connection, that `db/37` is applied, that the role owns the tables (else prints the grant to run), that a fiduciary has the domain `intelehealth.org`, that every `right_code` is known, and whether the key is stored at database or role level. |
-| `migrate` | Runs preflight and stops if it fails. Then `pg_dump` to `./backups/pre_dpr_intake_<timestamp>.dump`, applies the five migrations, verifies each. Every migration is idempotent, so it can be run again. |
+| `preflight` | Checks the connection, that `db/14` and `db/37` are applied, that the role owns the tables (else prints the grant to run), that a fiduciary has the domain `intelehealth.org`, that every `right_code` is known, and whether the key is stored at database or role level. |
+| `migrate` | Runs preflight and stops if it fails. Then `pg_dump` to `./backups/pre_dpr_intake_<timestamp>.dump`, applies the six migrations, verifies each. Every migration is idempotent, so it can be run again. |
 | `verify` | The schema checks only. |
-| `post-deploy` | The schema checks, then: every open request has a grievance, no request is without a reference, and unassigned `DPR` grievances are reported. |
+| `post-deploy` | The schema checks, then: every open request is filed, no request is without a reference, how many requests each right's table holds, and how many are unassigned. |
 
 Options, as environment variables:
 
 | Variable | Effect |
 | --- | --- |
+| `APP_STOPPED=1` | Confirms the server and worker are stopped. Needed by `migrate`. |
 | `SKIP_BACKUP=1` | No backup. Only when one was just taken. |
 | `SMOKE=1` | Adds a test insert without a key, rolled back. It leaves no row but uses up one reference number. |
 | `BACKUP_DIR` | Where the dump goes. Default `./backups`. |
@@ -57,37 +81,33 @@ Options, as environment variables:
 
 ## What to expect
 
-- `db/40` changes the `right_code` of request 1 from `ACCESS` to `DATA_ACCESS_REQUEST`.
-- On its first cycle the new worker makes a grievance for every existing request that has none and is not closed, request 1 (`DPR00000001`) included.
-- New grievances carry the `DPR00000001`-style reference. Grievances raised earlier keep their `GRV-` reference.
+- Only a complaint appears in the DPO grievance queue. The other five rights are in their own tables, which the console has no screen for yet; correction requests can be listed with `list_corrections` and nominations with `list_nominations`.
+- The reply to `submit_grievance` has `grievance_id` for a complaint only. `reference_number` is always there.
+- Requests that `db/42` filed in `grievances`, whatever their right, stay there. `post-deploy` reports how many.
+- A request from the form is filed by the worker, one cycle (about 30 seconds) after it is submitted. `post-deploy` fails while one is waiting; run it again.
+- Complaint, access, erasure and withdrawal requests are assigned by the routing rules, else to the DPO. Correction and nomination requests are not assigned.
+- A nomination request creates a `PENDING` nomination. Nothing turns it `ACTIVE` yet.
 - Due dates follow the right: erasure 60 days, complaint 60, consent withdrawal 7, the rest 30.
-- `post-deploy` fails while a request is still waiting for the sweep. Give the worker one more cycle and run it again; if the request stays, look for `dpr_backfill` in the worker log.
 
 ## If the role does not own the tables
 
-`preflight` says so. After `migrate`, as the owner or a superuser:
+`preflight` says so. After the migrations, as the owner or a superuser:
 
 ```sql
-GRANT EXECUTE ON FUNCTION dpr_request_to_grievance(BIGINT) TO <the role CMP connects as>;
+GRANT EXECUTE ON FUNCTION dpr_request_route(BIGINT), dpr_request_record_id(BIGINT), dpr_request_fiduciary_id()
+    TO <the role CMP connects as>;
 ```
 
 ## Rolling back
 
-Restore the backup `migrate` wrote:
+Redeploy the previous revision and restore the backup taken before the migrations:
 
 ```bash
-pg_restore --clean --if-exists -d "$DATABASE_URL" backups/pre_dpr_intake_<timestamp>.dump
+pg_restore --clean --if-exists -d "$DATABASE_URL" <backup file>
 ```
 
-This discards everything written after the backup, so redeploy the previous CMP first and restore straight after. To stop only the intake triggers and keep the data:
-
-```sql
-DROP TRIGGER IF EXISTS trg_dpr_request_after_insert ON dpr_request;
-DROP TRIGGER IF EXISTS trg_dpr_request_before_insert ON dpr_request;
-```
-
-The new CMP must not run without those triggers; the previous CMP does not need them.
+This discards everything written after the backup. The previous release cannot run on a database that has `db/43`, because its worker needs the function `db/43` drops; restoring the backup, or re-applying `db/42` by hand, puts that function back.
 
 ## State on 1 December 2026
 
-`db/38` to `db/42` are already applied on the server, checked by query as `tsi_admin`, which owns the tables and the functions, so no grant is needed. Running `migrate` there again is a re-run only. Still to do: commit the code, deploy the new CMP server and worker (step 3), then `post-deploy`.
+`db/38` to `db/42` and commit `65bb9da` are live on the server (`upgrade.sh` run at 05:18 UTC, smoke test passed). `db/43` and the per-right filing are not deployed yet.

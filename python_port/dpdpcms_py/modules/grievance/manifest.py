@@ -13,7 +13,7 @@ MODULE = Module(
     services={"grievance": GrievanceService},
     sweeps={
         "grievances": Sweep(sweeps.escalate_overdue_grievances, "UD-12, GR-09"),
-        "dpr_backfill": Sweep(sweeps.backfill_dpr_grievances, "db/42 grievances for requests the trigger skipped"),
+        "dpr_backfill": Sweep(sweeps.backfill_dpr_requests, "db/43 files the requests the trigger skipped"),
     },
     tables=(
         "grievances",

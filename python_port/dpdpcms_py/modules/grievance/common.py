@@ -12,6 +12,20 @@ GRIEVANCE_TYPES = {
     "WITHDRAWAL_REQUEST",
 }
 
+# The table each right is filed in. db/43's dpr_right_table() is the same
+# mapping; tests/test_dpr_intake.py checks a request of each right lands there.
+RIGHT_TABLES = {
+    "DATA_ACCESS_REQUEST": "access_requests",
+    "CORRECTION_REQUEST": "data_correction_requests",
+    "ERASURE_REQUEST": "erasure_requests",
+    "NOMINATE_REQUEST": "nominations",
+    "COMPLAINT_REQUEST": "grievances",
+    "WITHDRAWAL_REQUEST": "dpr_withdraw_requests",
+}
+# The tables shaped like grievances: they carry an assignee, a department and
+# an action log, so a request filed there can be routed to an officer.
+ASSIGNABLE_TABLES = frozenset({"grievances", "access_requests", "erasure_requests", "dpr_withdraw_requests"})
+
 
 # GR-10: the notification a principal receives at each grievance stage.
 GRIEVANCE_STAGE_NOTICES = {

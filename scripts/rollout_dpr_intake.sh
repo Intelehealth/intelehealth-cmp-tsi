@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Roll out the dpr_request intake (db/38 to db/42) on an EXISTING database.
+# Roll out the dpr_request intake (db/38 to db/43) on an EXISTING database.
 #
 # Needs psql and pg_dump on PATH and DATABASE_URL pointing at the CMP database,
 # as the role that owns its tables (tsi_admin):
@@ -7,25 +7,29 @@
 #   export DATABASE_URL='postgresql://tsi_admin:<password>@127.0.0.1:5432/tsi_cms'
 #
 #   scripts/rollout_dpr_intake.sh preflight     read-only checks, changes nothing
-#   scripts/rollout_dpr_intake.sh migrate       backup, apply db/38-42, verify
+#   scripts/rollout_dpr_intake.sh migrate       backup, apply db/38-43, verify
 #   scripts/rollout_dpr_intake.sh verify        verify the schema only
 #   scripts/rollout_dpr_intake.sh post-deploy   after the new CMP server and worker are up
 #
-# Order of a rollout:
+# Order of a rollout on a host installed with install-helper:
 #   1. preflight
-#   2. migrate            safe with the OLD CMP still running: it keeps writing
-#                         grievances directly, and the form's requests gain a
-#                         reference and a due date
-#   3. deploy the new CMP server AND worker (install-helper/upgrade.sh, or
-#      scripts/local/shell_scripts/deploy.sh for the docker stack)
-#   4. post-deploy        once the worker has run one cycle
+#   2. sudo bash install-helper/upgrade.sh    stops the app and the worker, backs
+#                                             up, applies the migrations, starts
+#                                             the new release
+#   3. post-deploy                            once the worker has run one cycle
 #
-# Never deploy the new CMP before step 2: without db/42 a submitted request gets
-# no reference and no grievance.
+# `migrate` is for a host where the migrations are applied by hand. db/43 drops
+# a function the worker of the previous release calls every cycle, so the CMP
+# server and worker must be STOPPED while it runs and the new release started
+# straight after; it refuses to run unless told so with APP_STOPPED=1.
+#
+# Never start the new CMP before db/43 is applied: it files every request
+# through functions that file creates.
 #
 # Every migration is idempotent, so `migrate` can be run again.
 #
 # Options (environment):
+#   APP_STOPPED=1          the CMP server and worker are stopped (needed by migrate)
 #   BACKUP_DIR=./backups   where the pg_dump goes
 #   SKIP_BACKUP=1          do not take a backup (only if one was just taken)
 #   SMOKE=1                verify also inserts one request and rolls it back.
@@ -42,6 +46,16 @@ MIGRATIONS=(
   40_dpr_right_code_fk.sql
   41_dpr_status_sync.sql
   42_dpr_request_intake.sql
+  43_dpr_request_by_right.sql
+)
+# right_code:table, as db/43's dpr_right_table() files them.
+RIGHT_TABLES=(
+  COMPLAINT_REQUEST:grievances
+  DATA_ACCESS_REQUEST:access_requests
+  ERASURE_REQUEST:erasure_requests
+  WITHDRAWAL_REQUEST:dpr_withdraw_requests
+  CORRECTION_REQUEST:data_correction_requests
+  NOMINATE_REQUEST:nominations
 )
 BACKUP_DIR="${BACKUP_DIR:-$REPO_ROOT/backups}"
 FIDUCIARY_DOMAIN="${FIDUCIARY_DOMAIN:-intelehealth.org}"
@@ -72,9 +86,11 @@ preflight() {
   for f in "${MIGRATIONS[@]}"; do
     [ -f "$DB_DIR/$f" ] || bad "db/$f is missing from this checkout"
   done
-  [ "$FAILED" = 0 ] && ok 'db/38 to db/42 are in this checkout.'
+  [ "$FAILED" = 0 ] && ok 'db/38 to db/43 are in this checkout.'
 
   expect 'grievances table exists' "SELECT to_regclass('public.grievances') IS NOT NULL" t
+  expect 'data_correction_requests and nominations exist (db/14 applied)' \
+    "SELECT to_regclass('public.data_correction_requests') IS NOT NULL AND to_regclass('public.nominations') IS NOT NULL" t
   expect 'tsi_lookup_key() exists (db/37 applied)' \
     "SELECT EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'tsi_lookup_key')" t
 
@@ -82,14 +98,14 @@ preflight() {
   if [ "$owner" = "$(q 'SELECT current_user')" ]; then
     ok "Connected as the table owner ($owner): the new functions need no grant."
   else
-    warn "Connected as $(q 'SELECT current_user') but $owner owns the tables. After migrating, run:"
-    warn "  GRANT EXECUTE ON FUNCTION dpr_request_to_grievance(BIGINT) TO <the role CMP connects as>;"
+    warn "Connected as $(q 'SELECT current_user') but $owner owns the tables. After migrating, run for the role CMP connects as:"
+    warn '  GRANT EXECUTE ON FUNCTION dpr_request_route(BIGINT), dpr_request_record_id(BIGINT), dpr_request_fiduciary_id() TO <role>;'
   fi
 
   local fids; fids="$(q "SELECT count(*) FROM fiduciaries WHERE lower(primary_domain) = lower('$FIDUCIARY_DOMAIN')")"
   if [ "$fids" = "1" ]; then ok "One fiduciary has primary_domain $FIDUCIARY_DOMAIN."
   elif [ "$fids" = "0" ]; then
-    bad "No fiduciary has primary_domain $FIDUCIARY_DOMAIN: requests from the form would never get a grievance, and the new CMP answers 503."
+    bad "No fiduciary has primary_domain $FIDUCIARY_DOMAIN: requests from the form would never be filed, and the new CMP answers 503."
   else warn "$fids fiduciaries have primary_domain $FIDUCIARY_DOMAIN; the oldest is used."
   fi
 
@@ -100,7 +116,7 @@ preflight() {
                            WHERE right_code <> 'ACCESS'
                              AND NOT EXISTS (SELECT 1 FROM dpr_right_type t WHERE t.code = d.right_code)")"
       if [ -n "$odd" ]; then
-        warn "dpr_request holds right_code(s) not in dpr_right_type: $odd. db/40 then checks new rows only; those requests get no grievance until corrected."
+        warn "dpr_request holds right_code(s) not in dpr_right_type: $odd. db/40 then checks new rows only; those requests are not filed until corrected."
       else ok 'Every right_code is known (ACCESS is corrected by db/40).'
       fi
     fi
@@ -149,8 +165,20 @@ verify() {
   expect 'db/42 both intake triggers on dpr_request' \
     "SELECT count(*) FROM pg_trigger WHERE tgrelid = 'public.dpr_request'::regclass AND NOT tgisinternal
        AND tgname IN ('trg_dpr_request_before_insert', 'trg_dpr_request_after_insert')" 2
-  expect 'db/42 dpr_request_to_grievance() can be executed by this role' \
-    "SELECT has_function_privilege(current_user, 'dpr_request_to_grievance(bigint)', 'EXECUTE')" t
+  expect 'db/43 every right has a table that exists' \
+    "SELECT count(*) FROM dpr_right_type WHERE to_regclass('public.' || dpr_right_table(code)) IS NOT NULL" 6
+  expect 'db/43 nominee columns on dpr_request' \
+    "SELECT count(*) FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'dpr_request'
+       AND column_name IN ('nominee_identifier', 'nominee_relationship_code')" 2
+  expect 'db/43 request_ref on data_correction_requests and nominations' \
+    "SELECT count(*) FROM information_schema.columns WHERE table_schema = 'public' AND column_name = 'request_ref'
+       AND table_name IN ('data_correction_requests', 'nominations')" 2
+  expect 'db/43 dpr_request_route() and its helpers can be executed by this role' \
+    "SELECT has_function_privilege(current_user, 'dpr_request_route(bigint)', 'EXECUTE')
+        AND has_function_privilege(current_user, 'dpr_request_record_id(bigint)', 'EXECUTE')
+        AND has_function_privilege(current_user, 'dpr_request_fiduciary_id()', 'EXECUTE')" t
+  expect 'db/43 dpr_request_to_grievance() of db/42 is gone' \
+    "SELECT count(*) FROM pg_proc WHERE proname = 'dpr_request_to_grievance'" 0
 
   if [ "${SMOKE:-0}" = "1" ]; then
     step 'Smoke test: one request inserted without a key, then rolled back'
@@ -165,13 +193,13 @@ VALUES ('rollout-smoke-' || txid_current(), 'Rollout smoke test', 'rollout-smoke
         'ERASURE_REQUEST', 'rollout smoke test', 'SELF', 'APP')
 RETURNING 'ref=' || (request_ref = 'DPR' || lpad(request_id::text, 8, '0'))::text
        || ' due=' || (due_date - submitted_at::date)::text
-       || ' grievances=' || (SELECT count(*) FROM grievances g WHERE g.reference_number = request_ref)::text;
+       || ' filed=' || (dpr_request_record_id(request_id) IS NOT NULL)::text;
 ROLLBACK;
 SQL
 )"
     out="$(printf '%s\n' "$out" | grep '^ref=' || true)"
-    if [ "$out" = "ref=true due=60 grievances=0" ]; then
-      ok 'Reference and 60-day due date set; with no key the insert succeeded and no grievance was made.'
+    if [ "$out" = "ref=true due=60 filed=false" ]; then
+      ok 'Reference and 60-day due date set; with no key the insert succeeded and nothing was filed.'
     else bad "Smoke test returned: ${out:-nothing}"
     fi
     expect 'Smoke test left no row behind' \
@@ -181,30 +209,42 @@ SQL
 
 post_deploy() {
   step 'After the new CMP server and worker are deployed'
-  local orphans; orphans="$(q "SELECT count(*) FROM dpr_request d
-                               WHERE d.request_ref IS NOT NULL AND d.status <> 'CLOSED'
-                                 AND NOT EXISTS (SELECT 1 FROM grievances g WHERE g.reference_number = d.request_ref)")"
-  local made; made="$(q "SELECT count(*) FROM grievances WHERE reference_number LIKE 'DPR%'")"
-  if [ "$orphans" = "0" ] && [ "$made" = "0" ]; then
-    # Nothing waiting and nothing made: this says the data is tidy, not that the intake works.
-    ok 'No open request is waiting for a grievance.'
-    warn 'No grievance carries a DPR reference yet, so neither the trigger nor the dpr_backfill sweep has been seen at work. Submit one request through the CMP and one through the form, then run this again.'
+  local waiting="d.request_ref IS NOT NULL AND d.status <> 'CLOSED' AND dpr_request_record_id(d.request_id) IS NULL"
+  local orphans; orphans="$(q "SELECT count(*) FROM dpr_request d WHERE $waiting")"
+  local filed; filed="$(q 'SELECT count(*) FROM dpr_request d WHERE dpr_request_record_id(d.request_id) IS NOT NULL')"
+  if [ "$orphans" = "0" ] && [ "$filed" = "0" ]; then
+    # Nothing waiting and nothing filed: this says the data is tidy, not that the intake works.
+    ok 'No open request is waiting to be filed.'
+    warn 'No request has been filed yet, so neither the trigger nor the dpr_backfill sweep has been seen at work. Submit one request through the CMP and one through the form, then run this again.'
   elif [ "$orphans" = "0" ]; then
-    ok "Every open request has a grievance ($made made from requests)."
+    ok "Every open request is filed ($filed filed in all)."
   else
-    bad "$orphans open request(s) have no grievance. Give the worker one more cycle; if they stay, check the worker log for dpr_backfill."
+    bad "$orphans open request(s) are not filed. Give the worker one more cycle; if they stay, check the worker log for dpr_backfill."
     q "SELECT '         ' || request_ref || '  ' || right_code || '  submitted ' || submitted_at::date
-       FROM dpr_request d
-       WHERE d.request_ref IS NOT NULL AND d.status <> 'CLOSED'
-         AND NOT EXISTS (SELECT 1 FROM grievances g WHERE g.reference_number = d.request_ref)
-       ORDER BY request_id LIMIT 20"
+       FROM dpr_request d WHERE $waiting ORDER BY request_id LIMIT 20"
   fi
   expect 'No request is without a reference' 'SELECT count(*) FROM dpr_request WHERE request_ref IS NULL' 0
-  ok "Requests: $(q 'SELECT count(*) FROM dpr_request') ($(q "SELECT count(*) FROM dpr_request WHERE status = 'CLOSED'") closed). Grievances with a DPR reference: $made."
-  local unrouted; unrouted="$(q "SELECT count(*) FROM grievances
-                                 WHERE reference_number LIKE 'DPR%' AND status = 'NEW' AND assigned_dpo_user_id IS NULL")"
-  if [ "$unrouted" = "0" ]; then ok 'Every new DPR grievance is assigned.'
-  else warn "$unrouted new DPR grievance(s) are unassigned: no routing rule and no active DPO, or made by the trigger for a keyed session that is not the CMP."
+  ok "Requests: $(q 'SELECT count(*) FROM dpr_request') ($(q "SELECT count(*) FROM dpr_request WHERE status = 'CLOSED'") closed)."
+
+  local pair right table col n unassigned
+  for pair in "${RIGHT_TABLES[@]}"; do
+    right="${pair%%:*}"; table="${pair##*:}"
+    case "$table" in data_correction_requests|nominations) col=request_ref ;; *) col=reference_number ;; esac
+    n="$(q "SELECT count(*) FROM $table t JOIN dpr_request d ON d.request_ref = t.$col AND d.right_code = '$right'")"
+    printf '         %-20s -> %-25s %s\n' "$right" "$table" "$n"
+  done
+  local legacy; legacy="$(q "SELECT count(*) FROM grievances g JOIN dpr_request d ON d.request_ref = g.reference_number
+                             WHERE d.right_code <> 'COMPLAINT_REQUEST'")"
+  [ "$legacy" = "0" ] || warn "$legacy request(s) of another right are in grievances: filed there by db/42, before db/43. They stay there."
+
+  unassigned=0
+  for table in grievances access_requests erasure_requests dpr_withdraw_requests; do
+    n="$(q "SELECT count(*) FROM $table t JOIN dpr_request d ON d.request_ref = t.reference_number
+            WHERE t.status = 'NEW' AND t.assigned_dpo_user_id IS NULL")"
+    unassigned=$((unassigned + n))
+  done
+  if [ "$unassigned" = "0" ]; then ok 'Every new request in a ticket table is assigned.'
+  else warn "$unassigned new request(s) are unassigned: no routing rule and no active DPO, or filed by the trigger for a keyed session that is not the CMP."
   fi
 }
 
@@ -217,10 +257,11 @@ case "${1:-}" in
   migrate)
     require_tools; preflight
     [ "$FAILED" = 0 ] || die 'Preflight failed; nothing was changed.'
+    [ "${APP_STOPPED:-0}" = "1" ] || die 'Stop the CMP server and worker first, then run again with APP_STOPPED=1 (db/43 drops a function the previous worker calls). Nothing was changed.'
     backup; apply; verify; finish
-    printf 'Next: deploy the new CMP server and worker, then run: %s post-deploy\n' "$0"
+    printf 'Next: start the new CMP server and worker, then run: %s post-deploy\n' "$0"
     ;;
   verify)      require_tools; verify; finish ;;
   post-deploy) require_tools; verify; post_deploy; finish ;;
-  *) sed -n '2,33p' "$0" | sed 's/^# \{0,1\}//'; exit 2 ;;
+  *) sed -n '2,37p' "$0" | sed 's/^# \{0,1\}//'; exit 2 ;;
 esac

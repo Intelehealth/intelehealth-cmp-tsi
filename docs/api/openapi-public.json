@@ -2996,7 +2996,7 @@
     },
     "/api/v1/client/grievance/submit_grievance": {
       "post": {
-        "description": "Take a rights request in dpr_request; db/42's trigger makes its grievance.\n\nRequires API key scope WRITE.",
+        "description": "Take a rights request in dpr_request; the database files it by right (db/42, db/43).\n\nRequires API key scope WRITE.",
         "operationId": "client_grievance_submit_grievance",
         "requestBody": {
           "content": {
@@ -3035,6 +3035,14 @@
                     "type": "string"
                   },
                   "language": {
+                    "type": "string"
+                  },
+                  "nominee_id": {
+                    "maxLength": 50,
+                    "type": "string"
+                  },
+                  "nominee_relationship": {
+                    "maxLength": 30,
                     "type": "string"
                   },
                   "reference_number": {

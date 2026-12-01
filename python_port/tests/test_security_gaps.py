@@ -1881,8 +1881,8 @@ def test_gr_07_submit_grievance_routes_to_dpo(monkeypatch):
     def fake_one(sql, params=()):
         if "FROM operators" in sql and "role = 'DPO'" in sql:
             return dpo_row
-        if "FROM grievances" in sql and "reference_number" in sql:
-            return {"id": "g1"}  # the row db/42's trigger made for the request
+        if "dpr_request_record_id" in sql:
+            return {"id": "g1"}  # the row the database filed the request as (db/43)
         return None
 
     monkeypatch.setattr(compliance_mod, "resolve_fiduciary", lambda ctx: FID)
@@ -2055,8 +2055,8 @@ def test_p7_05_submit_grievance_notifies_dpo_and_stays_new(monkeypatch):
     def fake_one(sql, params=()):
         if "FROM operators" in sql and "role = 'DPO'" in sql:
             return dpo_row
-        if "FROM grievances" in sql and "reference_number" in sql:
-            return {"id": "g1"}  # the row db/42's trigger made for the request
+        if "dpr_request_record_id" in sql:
+            return {"id": "g1"}  # the row the database filed the request as (db/43)
         return None
 
     monkeypatch.setattr(compliance_mod, "resolve_fiduciary", lambda ctx: FID)

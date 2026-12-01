@@ -3,7 +3,7 @@ from __future__ import annotations
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
-from dpdpcms_py.kernel import db, pii
+from dpdpcms_py.kernel import db, pii, single_fiduciary
 from dpdpcms_py.kernel.context import RequestContext
 from dpdpcms_py.kernel.errors import ApiError
 from dpdpcms_py.kernel.service import (
@@ -63,9 +63,22 @@ def _operator_withdrawal_basis(ctx: RequestContext, fid: str) -> dict[str, Any]:
         row = db.one(
             "SELECT id FROM grievances WHERE fiduciary_id = %s AND reference_number = %s LIMIT 1", (fid, reference)
         )
-        if not row:
-            raise ApiError(400, "Bad Request", "grievance_reference does not name a grievance of this fiduciary.")
-        return {"grievance_reference": reference, "grievance_id": str(row["id"])}
+        if row:
+            return {"grievance_reference": reference, "grievance_id": str(row["id"])}
+        # Only a complaint is filed as a grievance (db/43): a withdrawal or
+        # erasure request is cited by the reference of its dpr_request row.
+        # That table names no fiduciary, so this holds only where the
+        # deployment serves one.
+        request = (
+            db.one("SELECT request_id FROM dpr_request WHERE request_ref = %s", (reference,))
+            if single_fiduciary.enabled()
+            else None
+        )
+        if not request:
+            raise ApiError(
+                400, "Bad Request", "grievance_reference does not name a grievance or request of this fiduciary."
+            )
+        return {"grievance_reference": reference, "dpr_request_id": str(request["request_id"])}
     if len(str(ctx.payload.get("reason") or "").strip()) < OPERATOR_WITHDRAWAL_REASON_MIN:
         raise ApiError(
             400,
