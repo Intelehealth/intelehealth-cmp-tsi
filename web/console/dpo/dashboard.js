@@ -20,6 +20,7 @@
 })();
 
     const API_URL_DASHBOARD = '/api/v1/admin/admindash';
+    const API_URL_DPR = '/api/v1/admin/grievance';
     const AUTH_TOKEN = localStorage.getItem('authToken');
     const FIDUCIARY_ID = localStorage.getItem('fiduciary_id');
     function esc(s) {
@@ -91,60 +92,91 @@
                 const m = data.metrics;
                 document.getElementById('metric-active-policies').textContent = m.active_policies || 0;
                 document.getElementById('metric-consents').textContent = m.total_consents || 0;
-                document.getElementById('metric-principals').textContent = m.data_principals || 0;
-
-                // Consolidated Purge Card
-                document.getElementById('metric-purge-total').textContent = m.purge_total || 0;
-                document.getElementById('metric-purge-pending').textContent = `(${m.purge_pending || 0} Pending)`;
-
-                // Consolidated Grievance Card
-                document.getElementById('metric-grievances-total').textContent = m.grievances_total || 0;
-                document.getElementById('metric-grievances-pending').textContent = `(${m.grievances_pending || 0} Pending)`;
             }
         } catch (error) {
             console.error("Metric load failure:", error);
-            document.querySelectorAll('[id^="metric-"]').forEach(el => el.textContent = 'Err');
+            ['metric-active-policies', 'metric-consents'].forEach(id => { document.getElementById(id).textContent = 'Err'; });
         }
     }
 
+    async function dprCall(payload) {
+        const response = await fetch(API_URL_DPR, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${AUTH_TOKEN}` },
+            body: JSON.stringify(Object.assign({ "fiduciary_id": FIDUCIARY_ID }, payload))
+        });
+        const data = await response.json();
+        if (response.status === 401 || data.status === 401) {
+            alert("Session Expired: " + (data.message || "Authentication required."));
+            handleLogout();
+            return null;
+        }
+        if (!response.ok) throw new Error(data.message || `status ${response.status}`);
+        return data;
+    }
+
     /**
-     * Fetches the urgent pending grievances for the table view.
+     * The DPR Requests card: every request to date, and in red those not closed.
+     * Cumulative, so it does not follow the period filter.
      */
-    async function loadPendingGrievances() {
-        const tbody = document.getElementById('grievance-table-body');
+    async function loadDprCounts() {
+        const total = document.getElementById('metric-dpr-total');
+        const open = document.getElementById('metric-dpr-open');
         try {
-            const response = await fetch(API_URL_DASHBOARD, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${AUTH_TOKEN}` },
-                body: JSON.stringify({ "_func": "list_pending_grievances", "fiduciary_id": FIDUCIARY_ID, "limit": 10 })
-            });
-
-            const grievances = await response.json();
-            if (Array.isArray(grievances)) {
-                if (grievances.length === 0) {
-                    tbody.innerHTML = '<tr><td colspan="5" class="p-8 text-center text-slate-400 italic">No urgent tasks requiring action.</td></tr>';
-                    return;
-                }
-
-                tbody.innerHTML = grievances.map(g => {
-                    const isOverdue = g.days_left < 0;
-                    return `
-                        <tr class="hover:bg-slate-50 transition-colors">
-                            <td class="px-4 py-3 font-mono text-xs text-slate-500">...${esc(String(g.grievance_id || '').slice(-8))}</td>
-                            <td class="px-4 py-3 font-bold text-slate-700">${esc(String(g.type || '').replace(/_/g, ' '))}</td>
-                            <td class="px-4 py-3 text-slate-500">${esc(new Date(g.submission_timestamp).toLocaleDateString())}</td>
-                            <td class="px-4 py-3 font-semibold ${isOverdue ? 'text-red-600' : 'text-slate-600'}">
-                                ${esc(isOverdue ? Math.abs(g.days_left) + ' days OVERDUE' : g.days_left + ' days left')}
-                            </td>
-                            <td class="px-4 py-3">
-                                <span class="px-2 py-0.5 rounded-full text-[10px] font-black uppercase bg-blue-100 text-blue-700">${esc(g.status)}</span>
-                            </td>
-                        </tr>
-                    `;
-                }).join('');
-            }
+            const counts = await dprCall({ "_func": "get_dpr_request_counts" });
+            if (!counts) return;
+            total.textContent = counts.total || 0;
+            open.textContent = `(${counts.open || 0} not closed)`;
         } catch (error) {
-            tbody.innerHTML = '<tr><td colspan="5" class="p-8 text-center text-red-500">Failed to sync with registry.</td></tr>';
+            console.error("DPR count load failure:", error);
+            total.textContent = 'Err';
+            open.textContent = '';
+        }
+    }
+
+    const STATUS_STYLES = {
+        NEW: 'bg-blue-100 text-blue-700',
+        AWAITING_VERIFICATION: 'bg-amber-100 text-amber-700',
+        IN_PROGRESS: 'bg-teal-100 text-teal-700',
+        AWAITING_SYSTEM_OWNER: 'bg-purple-100 text-purple-700',
+        FORWARDED_TO_PARTNER: 'bg-slate-200 text-slate-700',
+    };
+
+    function deadlineCell(row) {
+        if (row.days_left == null) return '<td class="px-4 py-3 text-slate-400">No date</td>';
+        const days = Number(row.days_left);
+        const due = esc(new Date(row.due_date).toLocaleDateString());
+        if (days < 0) return `<td class="px-4 py-3 font-semibold text-red-600">${Math.abs(days)} days OVERDUE <span class="font-normal text-slate-400">(${due})</span></td>`;
+        return `<td class="px-4 py-3 font-semibold text-slate-600">${days} days left <span class="font-normal text-slate-400">(${due})</span></td>`;
+    }
+
+    /**
+     * DPO Required Actions: every request that is not closed, in the order the server
+     * gives them (by status, then by what is due first).
+     */
+    async function loadOpenRequests() {
+        const tbody = document.getElementById('dpr-table-body');
+        try {
+            const rows = await dprCall({ "_func": "list_open_dpr_requests", "limit": 200 });
+            if (!rows) return;
+            if (!Array.isArray(rows) || rows.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="5" class="p-8 text-center text-slate-400 italic">No open requests.</td></tr>';
+                return;
+            }
+            tbody.innerHTML = rows.map(r => `
+                <tr class="hover:bg-slate-50 transition-colors">
+                    <td class="px-4 py-3 font-mono text-xs"><a class="text-teal-700 font-bold hover:underline" href="grievances.html#${esc(r.right_code)}">${esc(r.request_ref)}</a></td>
+                    <td class="px-4 py-3 font-bold text-slate-700">${esc(r.right_name || String(r.right_code || '').replace(/_/g, ' '))}</td>
+                    <td class="px-4 py-3 text-slate-500">${esc(new Date(r.submitted_at).toLocaleDateString())}</td>
+                    ${deadlineCell(r)}
+                    <td class="px-4 py-3">
+                        <span class="px-2 py-0.5 rounded-full text-[10px] font-black uppercase ${STATUS_STYLES[r.status] || 'bg-slate-100 text-slate-600'}">${esc(String(r.status || '').replace(/_/g, ' '))}</span>
+                    </td>
+                </tr>
+            `).join('');
+        } catch (error) {
+            console.error("Open request load failure:", error);
+            tbody.innerHTML = '<tr><td colspan="5" class="p-8 text-center text-red-500">Could not load the open requests.</td></tr>';
         }
     }
 
@@ -156,7 +188,8 @@
     window.onload = () => {
         setupFilter();
         loadDpoMetrics();
-        loadPendingGrievances();
+        loadDprCounts();
+        loadOpenRequests();
 
         if (FIDUCIARY_ID) document.getElementById('fiduciary-id-display').textContent = FIDUCIARY_ID;
 

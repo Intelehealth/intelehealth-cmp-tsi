@@ -2091,12 +2091,15 @@ def test_compliance_console_sends_no_filter_the_service_ignores():
     assert '"search"' not in payload
 
 
-def test_grievance_console_sends_the_filter_keys_list_grievances_reads():
+def test_dpr_requests_console_asks_for_one_right_with_the_keys_the_service_reads():
     script = _dpo_page("grievances.js")
-    start = script.index('"_func": "list_grievances"')
+    start = script.index("_func: 'list_dpr_requests'")
     payload = script[script.rindex("{", 0, start) : script.index("}", start)]
-    assert '"user_id"' in payload and '"status"' in payload
-    assert '"search"' not in payload and '"status_filter"' not in payload
+    assert "right_code" in payload and "page" in payload and "limit" in payload
+    assert "payload.status" in script, "the status filter is sent as `status`"
+    assert "search" not in payload and "status_filter" not in script
+    # The page no longer logs a grievance itself.
+    assert "submit_grievance" not in script and "Log Grievance" not in _dpo_page("grievances.html")
 
 
 @needs_db

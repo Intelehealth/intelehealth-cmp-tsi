@@ -47,6 +47,17 @@ SOURCE_MAP: dict[str, tuple[str, str, tuple[tuple[str, str], ...], str]] = {
     ),
     "grievance": ("grievances", "id", (("user_id_enc", "user_id"),), "user_id_enc"),
     "purge_request": ("purge_requests", "id", (("user_id_enc", "user_id"),), "user_id_enc"),
+    # The tables rights requests are filed in (db/43), one source each.
+    "access_request": ("access_requests", "id", (("user_id_enc", "user_id"),), "user_id_enc"),
+    "erasure_request": ("erasure_requests", "id", (("user_id_enc", "user_id"),), "user_id_enc"),
+    "withdrawal_request": ("dpr_withdraw_requests", "id", (("user_id_enc", "user_id"),), "user_id_enc"),
+    "correction_request": ("data_correction_requests", "id", (("user_id_enc", "user_id"),), "user_id_enc"),
+    "nomination": (
+        "nominations",
+        "id",
+        (("nominating_principal_id_enc", "user_id"), ("nominated_principal_id_enc", "nominee_id")),
+        "nominating_principal_id_enc",
+    ),
     "data_principal": ("data_principal", "user_id_hmac", (("user_id_enc", "user_id"),), "user_id_enc"),
     # Guardian evidence: the guardian's id and the verification evidence, traced
     # in the audit log to the child principal.

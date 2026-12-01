@@ -7593,6 +7593,292 @@
         "x-required-permission": "grievance:write"
       }
     },
+    "/api/v1/admin/grievance/get_dpr_request": {
+      "get": {
+        "description": "One request with the row it was filed as.\n\nRequires permission grievance:read.",
+        "operationId": "admin_grievance_get_dpr_request_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "fiduciary_id",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "request_ref",
+            "required": true,
+            "schema": {
+              "maxLength": 20,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "405": {
+            "$ref": "#/components/responses/Error405"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "security": [
+          {
+            "operatorBearer": []
+          }
+        ],
+        "summary": "get_dpr_request",
+        "tags": [
+          "grievance"
+        ],
+        "x-module": "grievance",
+        "x-required-permission": "grievance:read"
+      },
+      "post": {
+        "description": "One request with the row it was filed as.\n\nRequires permission grievance:read.",
+        "operationId": "admin_grievance_get_dpr_request",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "_func": {
+                    "type": "string"
+                  },
+                  "fiduciary_id": {
+                    "type": "string"
+                  },
+                  "request_ref": {
+                    "maxLength": 20,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "request_ref"
+                ],
+                "title": "get_dpr_request",
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "405": {
+            "$ref": "#/components/responses/Error405"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "security": [
+          {
+            "operatorBearer": []
+          }
+        ],
+        "summary": "get_dpr_request",
+        "tags": [
+          "grievance"
+        ],
+        "x-module": "grievance",
+        "x-required-permission": "grievance:read"
+      }
+    },
+    "/api/v1/admin/grievance/get_dpr_request_counts": {
+      "get": {
+        "description": "All requests to date and how many are not closed, in all and for each right.\n\nRequires permission grievance:read.",
+        "operationId": "admin_grievance_get_dpr_request_counts_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "fiduciary_id",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "405": {
+            "$ref": "#/components/responses/Error405"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "security": [
+          {
+            "operatorBearer": []
+          }
+        ],
+        "summary": "get_dpr_request_counts",
+        "tags": [
+          "grievance"
+        ],
+        "x-module": "grievance",
+        "x-required-permission": "grievance:read"
+      },
+      "post": {
+        "description": "All requests to date and how many are not closed, in all and for each right.\n\nRequires permission grievance:read.",
+        "operationId": "admin_grievance_get_dpr_request_counts",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "_func": {
+                    "type": "string"
+                  },
+                  "fiduciary_id": {
+                    "type": "string"
+                  }
+                },
+                "title": "get_dpr_request_counts",
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "405": {
+            "$ref": "#/components/responses/Error405"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "security": [
+          {
+            "operatorBearer": []
+          }
+        ],
+        "summary": "get_dpr_request_counts",
+        "tags": [
+          "grievance"
+        ],
+        "x-module": "grievance",
+        "x-required-permission": "grievance:read"
+      }
+    },
     "/api/v1/admin/grievance/get_grievance": {
       "get": {
         "description": "Requires permission grievance:read.",
@@ -7899,6 +8185,172 @@
         "x-required-permission": "grievance:read"
       }
     },
+    "/api/v1/admin/grievance/list_dpr_requests": {
+      "get": {
+        "description": "The requests of one right, read from that right's table, newest first.\n\nRequires permission grievance:read.",
+        "operationId": "admin_grievance_list_dpr_requests_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "fiduciary_id",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "right_code",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "405": {
+            "$ref": "#/components/responses/Error405"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "security": [
+          {
+            "operatorBearer": []
+          }
+        ],
+        "summary": "list_dpr_requests",
+        "tags": [
+          "grievance"
+        ],
+        "x-module": "grievance",
+        "x-required-permission": "grievance:read"
+      },
+      "post": {
+        "description": "The requests of one right, read from that right's table, newest first.\n\nRequires permission grievance:read.",
+        "operationId": "admin_grievance_list_dpr_requests",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "_func": {
+                    "type": "string"
+                  },
+                  "fiduciary_id": {
+                    "type": "string"
+                  },
+                  "limit": {
+                    "type": "number"
+                  },
+                  "page": {
+                    "type": "number"
+                  },
+                  "right_code": {
+                    "type": "string"
+                  },
+                  "status": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "right_code"
+                ],
+                "title": "list_dpr_requests",
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "405": {
+            "$ref": "#/components/responses/Error405"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "security": [
+          {
+            "operatorBearer": []
+          }
+        ],
+        "summary": "list_dpr_requests",
+        "tags": [
+          "grievance"
+        ],
+        "x-module": "grievance",
+        "x-required-permission": "grievance:read"
+      }
+    },
     "/api/v1/admin/grievance/list_grievance_routing": {
       "get": {
         "description": "GR-07: every category with its department and officer; unrouted\ncategories are reported with the DPO fallback.\n\nRequires permission grievance:read.",
@@ -8120,6 +8572,144 @@
           }
         ],
         "summary": "list_grievances",
+        "tags": [
+          "grievance"
+        ],
+        "x-module": "grievance",
+        "x-required-permission": "grievance:read"
+      }
+    },
+    "/api/v1/admin/grievance/list_open_dpr_requests": {
+      "get": {
+        "description": "Every request that is not closed, ordered by status, then by what is due first.\n\nNo name and no identifier: the dashboard shows what needs doing, and\nthe request's own list shows whose it is.\n\nRequires permission grievance:read.",
+        "operationId": "admin_grievance_list_open_dpr_requests_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "fiduciary_id",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "405": {
+            "$ref": "#/components/responses/Error405"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "security": [
+          {
+            "operatorBearer": []
+          }
+        ],
+        "summary": "list_open_dpr_requests",
+        "tags": [
+          "grievance"
+        ],
+        "x-module": "grievance",
+        "x-required-permission": "grievance:read"
+      },
+      "post": {
+        "description": "Every request that is not closed, ordered by status, then by what is due first.\n\nNo name and no identifier: the dashboard shows what needs doing, and\nthe request's own list shows whose it is.\n\nRequires permission grievance:read.",
+        "operationId": "admin_grievance_list_open_dpr_requests",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "_func": {
+                    "type": "string"
+                  },
+                  "fiduciary_id": {
+                    "type": "string"
+                  },
+                  "limit": {
+                    "type": "number"
+                  }
+                },
+                "title": "list_open_dpr_requests",
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "405": {
+            "$ref": "#/components/responses/Error405"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "security": [
+          {
+            "operatorBearer": []
+          }
+        ],
+        "summary": "list_open_dpr_requests",
         "tags": [
           "grievance"
         ],
@@ -8572,6 +9162,97 @@
           }
         ],
         "summary": "submit_grievance_feedback",
+        "tags": [
+          "grievance"
+        ],
+        "x-module": "grievance",
+        "x-required-permission": "grievance:write"
+      }
+    },
+    "/api/v1/admin/grievance/update_dpr_request_status": {
+      "post": {
+        "description": "Set a request's status, and the matching status of the row it was filed as.\n\nRequires permission grievance:write.",
+        "operationId": "admin_grievance_update_dpr_request_status",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "_func": {
+                    "type": "string"
+                  },
+                  "fiduciary_id": {
+                    "type": "string"
+                  },
+                  "outcome": {
+                    "type": "string"
+                  },
+                  "outcome_reason": {
+                    "maxLength": 1000,
+                    "type": "string"
+                  },
+                  "request_ref": {
+                    "maxLength": 20,
+                    "type": "string"
+                  },
+                  "status": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "request_ref",
+                  "status"
+                ],
+                "title": "update_dpr_request_status",
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "405": {
+            "$ref": "#/components/responses/Error405"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "security": [
+          {
+            "operatorBearer": []
+          }
+        ],
+        "summary": "update_dpr_request_status",
         "tags": [
           "grievance"
         ],
@@ -12024,7 +12705,12 @@
                       "grievance",
                       "purge_request",
                       "data_principal",
-                      "parental_verification"
+                      "parental_verification",
+                      "access_request",
+                      "erasure_request",
+                      "withdrawal_request",
+                      "correction_request",
+                      "nomination"
                     ],
                     "type": "string"
                   },

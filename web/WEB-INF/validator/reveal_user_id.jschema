@@ -9,7 +9,8 @@
     },
     "source": {
       "type": "string",
-      "enum": ["consent_record", "grievance", "purge_request", "data_principal", "parental_verification"]
+      "enum": ["consent_record", "grievance", "purge_request", "data_principal", "parental_verification",
+               "access_request", "erasure_request", "withdrawal_request", "correction_request", "nomination"]
     },
     "fiduciary_id": {
       "type": "string"

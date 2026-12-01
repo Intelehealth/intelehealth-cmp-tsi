@@ -4,16 +4,14 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>TSI DPDP CMS - Grievance Management</title>
+    <title>TSI DPDP CMS - DPR Requests</title>
     <!-- Load Tailwind CSS -->
     <script src="../../vendor/tailwindcss-3.4.16.js"></script>
     <style>
         :root {
-            --tsi-primary: #006A67; /* Primary Dark Teal Color */
-            --tsi-accent: #008D8A; /* Slightly lighter for accents */
-            --background: #f4fbf9; /* Light, clean background */
+            --tsi-primary: #006A67;
+            --background: #f4fbf9;
             --card-bg: #FFFFFF;
-            --border: 20 5.9% 90%;
             --radius: 0.5rem;
         }
 
@@ -27,35 +25,36 @@
 
         .primary-bg { background-color: var(--tsi-primary); }
         .primary-text { color: var(--tsi-primary); }
-        .accent-text { color: var(--tsi-accent); }
-        .border-primary { border-color: var(--tsi-primary); }
 
-        /* --- Sidebar Styling --- */
         .sidebar {
             width: 250px;
             background-color: #f8fafc;
             box-shadow: 2px 0 5px rgba(0, 0, 0, 0.05);
             padding-top: 20px;
             position: fixed;
+            top: 0;
+            left: 0;
             height: 100vh;
-            overflow-y: auto;
             z-index: 50;
+            border-right: 1px solid #e2e8f0;
             transition: transform 0.3s ease-in-out;
-            transform: translateX(-250px);
         }
 
-        .sidebar.open {
-            transform: translateX(0);
+        @media (max-width: 1023px) {
+            .sidebar { transform: translateX(-100%); }
+            .sidebar.open { transform: translateX(0); }
+        }
+
+        @media (min-width: 1024px) {
+            body { padding-left: 250px; }
         }
 
         .nav-link {
             display: flex;
             align-items: center;
-            padding: 10px 20px;
-            margin: 5px 0;
-            border-radius: 6px;
-            color: #4a5568;
-            transition: background-color 0.2s ease, color 0.2s ease;
+            padding: 10px 20px; margin: 5px 0;
+            border-radius: 6px; color: #4a5568;
+            transition: all 0.2s ease;
         }
 
         .nav-link:hover, .nav-link.active {
@@ -67,319 +66,207 @@
         .card {
             background-color: var(--card-bg);
             border-radius: var(--radius);
-            box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.06);
+            box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1);
             padding: 20px;
             border: 1px solid #e2e8f0;
         }
 
-        .table-header {
-            background-color: #f1f5f9;
-            font-weight: 600;
-            color: #4a5568;
-            text-align: left;
-        }
-
-        /* --- Mobile Toggle Button --- */
-        .mobile-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            padding: 10px 20px;
-            background-color: #ffffff;
-            border-bottom: 1px solid #e2e8f0;
-            position: sticky;
-            top: 0;
+        .sidebar-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.5);
             z-index: 40;
+            display: none;
         }
+        .sidebar-backdrop.active { display: block; }
 
-        @media (min-width: 1024px) {
-            .sidebar {
-                transform: translateX(0);
-            }
-            .mobile-header {
-                display: none;
-            }
-            body {
-                padding-left: 250px;
-            }
+        /* One tile per right. The chosen one is outlined. */
+        .right-tile {
+            text-align: left;
+            border-top-width: 4px;
+            cursor: pointer;
+            transition: box-shadow 0.15s ease, transform 0.15s ease;
         }
+        .right-tile:hover { box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1); transform: translateY(-1px); }
+        .right-tile:focus-visible { outline: 3px solid var(--tsi-primary); outline-offset: 2px; }
+        .right-tile.selected { outline: 2px solid var(--tsi-primary); outline-offset: 1px; background-color: #f0faf9; }
 
-        /* Modal Styles */
         .modal-overlay {
             position: fixed;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
+            inset: 0;
             background: rgba(0, 0, 0, 0.6);
             display: none;
             justify-content: center;
             align-items: center;
             z-index: 1000;
         }
+        .modal-overlay.open { display: flex; }
 
         .modal-content {
             background: white;
-            padding: 30px;
+            padding: 28px;
             border-radius: var(--radius);
-            max-width: 800px;
+            max-width: 760px;
             width: 95%;
             box-shadow: 0 10px 20px rgba(0, 0, 0, 0.2);
-            position: relative;
-            max-height: 90vh; /* Allow scrolling */
+            max-height: 90vh;
             overflow-y: auto;
         }
 
-        .modal-footer {
-            margin-top: 20px;
-            display: flex;
-            justify-content: flex-end;
-            gap: 10px;
-        }
-
-        .log-entry {
-            border-bottom: 1px dashed #e2e8f0;
-            padding-bottom: 5px;
-            margin-bottom: 5px;
-        }
+        .field-label { font-size: 10px; font-weight: 900; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.1em; }
+        .field-value { font-size: 0.875rem; color: #334155; word-break: break-word; }
+        .log-entry { border-bottom: 1px dashed #e2e8f0; padding-bottom: 5px; margin-bottom: 5px; }
     </style>
 </head>
 
-<body class="flex lg:p-0">
+<body>
 
-<!-- Mobile Header/Toggle -->
-<div class="mobile-header lg:hidden">
-    <button id="menu-toggle" class="p-2 rounded-md hover:bg-gray-100 primary-text">
-        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-6 w-6"><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="18" x2="20" y2="18"/></svg>
+<!-- Mobile Header -->
+<div class="lg:hidden flex items-center justify-between p-4 bg-white border-b border-gray-200 sticky top-0 z-30">
+    <button data-action="toggleSidebar" class="p-2 text-gray-600 focus:outline-none" aria-label="Menu">
+        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
+        </svg>
     </button>
-    <span class="text-xl font-bold primary-text">Grievances</span>
-    <div class="text-sm text-gray-500">DPO User</div>
+    <span class="font-bold primary-text">DPR Requests</span>
+    <div class="w-6"></div>
 </div>
 
+<div id="backdrop" class="sidebar-backdrop lg:hidden" data-action="toggleSidebar"></div>
+
 <!-- Sidebar Navigation -->
-<div id="sidebar" class="sidebar lg:relative flex flex-col justify-between">
+<div id="sidebar" class="sidebar flex flex-col justify-between">
     <div>
-        <div class="px-5 pb-6 border-b border-gray-200 lg:block hidden">
+        <div class="px-5 pb-6 border-b border-gray-200 hidden lg:block">
             <span class="text-xl font-bold primary-text">TSI DPDP CMS</span>
         </div>
         <nav class="flex flex-col space-y-1 mt-4 px-3">
-            <a href="dashboard.html" class="nav-link">
-                Dashboard
-            </a>
-
-            <!-- Compliance Menus -->
-            <a href="policies.html" class="nav-link">
-                Policies
-            </a>
+            <a href="dashboard.html" class="nav-link">Dashboard</a>
+            <a href="policies.html" class="nav-link">Policies</a>
             <a href="ropa.html" class="nav-link">ROPA</a>
-            <a href="principals.html" class="nav-link">
+            <a href="principals.html" class="nav-link">Principals</a>
             <a href="consents.html" class="nav-link">Consents</a>
-                Principals
-            </a>
-            <a href="compliance.html" class="nav-link">
-                Compliance
-            </a>
-            <a href="grievances.html" class="nav-link active">
-                Grievances
-            </a>
-            <a href="breach.html" class="nav-link">Breach</a>
+            <a href="grievances.html" class="nav-link active">DPR Requests</a>
             <a href="audit.html" class="nav-link">Audit</a>
-            <a href="legal.html" class="nav-link">Legal</a>
-            <a href="reports.html" class="nav-link">
-                Reports
-            </a>
-            <a href="team.html" class="nav-link">Team</a>
+            <a href="reports.html" class="nav-link">Reports</a>
             <a href="settings.html" class="nav-link">Settings</a>
         </nav>
     </div>
     <div class="p-3 border-t border-gray-200">
-        <div class="mt-2 text-sm text-gray-500 p-2 rounded-md hover:bg-gray-100 cursor-pointer flex justify-between items-center">
+        <div class="mt-2 text-sm text-gray-500 p-2 rounded-md flex justify-between items-center">
             <span id="username" class="font-bold text-slate-700">DPO User</span>
-            <a href="#" data-action="handleLogout"><span class="text-xs font-semibold text-red-500">Logout</span></a>
+            <button data-action="handleLogout" class="text-xs font-semibold text-red-500 hover:underline">Logout</button>
         </div>
     </div>
 </div>
 
-<!-- Backdrop for mobile menu -->
-<div id="sidebar-backdrop" class="fixed inset-0 bg-black bg-opacity-50 z-40 lg:hidden hidden"></div>
-
 <!-- Main Content Area -->
-<main class="flex-1 p-4 lg:p-8 overflow-y-auto">
-    <div class="flex justify-between items-center mb-6">
-        <h1 class="text-2xl font-black text-slate-800 tracking-tight">Grievance Management</h1>
-        <button type="button" id="log-grievance-btn" data-action="openLogGrievance" class="primary-bg text-white px-4 py-2 rounded-md text-sm font-medium hover:bg-opacity-90">+ Log Grievance</button>
+<main class="p-4 lg:p-8 overflow-y-auto">
+    <div class="mb-6">
+        <h1 class="text-2xl font-black text-slate-800 tracking-tight">DPR Requests</h1>
+        <p class="text-xs font-semibold text-slate-400 mt-1">Data principal rights requests, by the right exercised. Choose a right to see its requests.</p>
     </div>
 
-    <!-- Grievance List Card -->
-    <div class="card">
-        <h2 class="text-lg font-bold text-slate-700 mb-4 tracking-tight">Search & Filter</h2>
+    <p id="page-error" class="hidden mb-4 p-3 rounded-md bg-red-50 border border-red-200 text-sm text-red-700" role="alert"></p>
+
+    <!-- One tile per right, filled by grievances.js from get_dpr_request_counts -->
+    <div id="right-tiles" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mb-8">
+        <div class="card text-sm text-slate-400 italic">Loading rights...</div>
+    </div>
+
+    <!-- The requests of the chosen right -->
+    <div id="request-list-card" class="card hidden">
         <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-4 gap-3">
-            <div class="flex gap-3">
-                <input type="text" id="search-input" placeholder="Exact Principal ID (press Enter)" class="p-2 border border-gray-300 rounded-md text-sm w-full max-w-xs">
+            <div>
+                <h2 id="list-title" class="text-lg font-bold text-slate-700 tracking-tight">Requests</h2>
+                <p id="list-count" class="text-xs text-slate-400 mt-0.5"></p>
+            </div>
+            <div class="flex items-center gap-2">
+                <label for="status-filter" class="text-[10px] font-black text-slate-400 uppercase tracking-widest">Status</label>
                 <select id="status-filter" class="p-2 border border-gray-300 rounded-md text-sm">
-                    <option value="ALL">Status: ALL</option>
-                    <option value="NEW">Status: NEW</option>
-                    <option value="IN_PROGRESS">Status: IN PROGRESS</option>
-                    <option value="RESOLVED">Status: RESOLVED</option>
-                    <option value="ESCALATED">Status: ESCALATED</option>
+                    <option value="">All</option>
+                    <option value="NEW">New</option>
+                    <option value="AWAITING_VERIFICATION">Awaiting verification</option>
+                    <option value="IN_PROGRESS">In progress</option>
+                    <option value="AWAITING_SYSTEM_OWNER">Awaiting system owner</option>
+                    <option value="FORWARDED_TO_PARTNER">Forwarded to partner</option>
+                    <option value="CLOSED">Closed</option>
                 </select>
             </div>
-            <span id="grievance-count" class="text-sm text-gray-500">Loading...</span>
         </div>
 
         <div class="overflow-x-auto">
-            <table class="min-w-full divide-y divide-gray-200">
+            <table class="min-w-full text-left">
                 <thead>
-                <tr class="table-header">
-                    <th class="px-4 py-3 text-sm">ID</th>
-                    <th class="px-4 py-3 text-sm">Principal</th>
-                    <th class="px-4 py-3 text-sm">Type</th>
-                    <th class="px-4 py-3 text-sm">Channel</th>
-                    <th class="px-4 py-3 text-sm">Subject</th>
-                    <th class="px-4 py-3 text-sm">Submitted</th>
-                    <th class="px-4 py-3 text-sm">Status</th>
-                    <th class="px-4 py-3 text-sm">Deadline</th>
-                    <th class="px-4 py-3 text-sm">Assigned To</th>
-                    <th class="px-4 py-3 text-sm">Actions</th>
+                <tr class="bg-slate-50 text-[10px] uppercase font-black text-slate-400 tracking-widest border-b border-slate-100">
+                    <th class="px-4 py-3">Reference</th>
+                    <th class="px-4 py-3">Principal</th>
+                    <th class="px-4 py-3" id="detail-column-title">Details</th>
+                    <th class="px-4 py-3">Submitted</th>
+                    <th class="px-4 py-3">Deadline</th>
+                    <th class="px-4 py-3">Status</th>
+                    <th class="px-4 py-3">Actions</th>
                 </tr>
                 </thead>
-                <tbody id="grievance-table-body" class="bg-white divide-y divide-gray-200">
-                <!-- Data will be dynamically inserted here -->
-                <tr>
-                    <td colspan="10" class="p-4 text-center text-gray-500">
-                        Loading Grievance data...
-                    </td>
-                </tr>
-                </tbody>
+                <tbody id="request-table-body" class="bg-white divide-y divide-slate-50 text-sm text-slate-600"></tbody>
             </table>
         </div>
-
-        <p id="grievance-error-message" class="mt-4 text-sm text-red-600 hidden">
-            Failed to load data. Please check the API connection and token.
-        </p>
     </div>
 </main>
 
-<!-- Modal for Grievance Detail and Resolution -->
-<div id="grievance-modal-overlay" class="modal-overlay">
+<!-- View one request -->
+<div id="view-modal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="view-title">
     <div class="modal-content">
-        <h2 id="modal-title" class="text-2xl font-semibold primary-text mb-4">Grievance Details: <span id="modal-grievance-id" class="text-gray-600"></span></h2>
-
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 text-sm mb-4">
-            <div class="space-y-1">
-                <p><strong>Type:</strong> <span id="detail-type"></span></p>
-                <p><strong>Channel:</strong> <span id="detail-channel"></span></p>
-                <p><strong>Submitted By:</strong> <span id="detail-user-id"></span>
-                    <button type="button" id="detail-reveal-btn" data-action="revealGrievanceDetail" class="reveal-btn hidden ml-1 text-xs text-amber-700 hover:text-amber-900 underline">Reveal — this action is logged</button></p>
-                <p><strong>Submitted On:</strong> <span id="detail-date"></span></p>
-            </div>
-            <div class="space-y-1">
-                <p><strong>Current Status:</strong> <span id="detail-status" class="font-bold"></span></p>
-                <p><strong>Deadline:</strong> <span id="detail-deadline" class="font-bold text-red-500"></span></p>
-            </div>
-        </div>
-
-        <h3 class="font-semibold text-lg mt-4 border-b pb-1">Description:</h3>
-        <p id="detail-description" class="p-2 bg-gray-50 rounded-md text-gray-700"></p>
-
-        <div id="attachments-section" class="mt-4">
-            <h3 class="font-semibold text-lg border-b pb-1">Attachments</h3>
-            <ul id="attachment-list" class="mt-2 space-y-2 text-sm"></ul>
-            <div class="flex items-end gap-3 mt-3">
-                <div class="flex-1">
-                    <label for="attachment-file-input" class="block text-sm font-medium text-gray-700">Add Attachment (PDF, PNG, JPEG or plain text)</label>
-                    <input type="file" id="attachment-file-input" accept="application/pdf,image/png,image/jpeg,text/plain" class="mt-1 block w-full p-2 border border-gray-300 rounded-md shadow-sm text-sm">
-                </div>
-                <button type="button" id="upload-attachment-btn" class="bg-slate-700 text-white px-4 py-2 rounded-md text-sm font-medium hover:bg-slate-800">Upload</button>
-            </div>
-        </div>
-
-        <div id="assignment-section" class="mt-4">
-            <h3 class="font-semibold text-lg border-b pb-1">Delegate to Operator</h3>
-            <div class="flex items-end gap-3 mt-3">
-                <div class="flex-1">
-                    <label for="assign-operator-select" class="block text-sm font-medium text-gray-700">Assigned Operator</label>
-                    <select id="assign-operator-select" class="mt-1 block w-full p-2 border border-gray-300 rounded-md shadow-sm">
-                        <option value="">Unassigned</option>
-                    </select>
-                </div>
-                <button type="button" id="assign-operator-btn" class="bg-slate-700 text-white px-4 py-2 rounded-md text-sm font-medium hover:bg-slate-800">Assign</button>
-            </div>
-        </div>
-
-        <!--
-        <h3 class="font-semibold text-lg mt-4 border-b pb-1">Resolution & Communication Log:</h3>
-        <div id="communication-log" class="policy-detail-card h-40 overflow-y-auto text-xs space-y-2">
-        </div>
-        -->
-
-        <h3 class="font-semibold text-lg mt-4 border-b pb-1">Update Status:</h3>
-        <form id="resolution-form" class="mt-3 space-y-3">
+        <div class="flex justify-between items-start mb-4">
             <div>
-                <label for="new-status" class="block text-sm font-medium text-gray-700">Change Status To</label>
-                <select id="new-status" name="new_status" required class="mt-1 block w-full p-2 border border-gray-300 rounded-md shadow-sm">
-                    <option value="IN_PROGRESS">In Progress</option>
-                    <option value="RESOLVED">Resolved (Final)</option>
-                    <option value="ESCALATED">Escalated</option>
-                </select>
+                <h3 id="view-title" class="text-lg font-bold text-slate-800">Request</h3>
+                <p id="view-subtitle" class="text-xs text-slate-400 mt-0.5"></p>
             </div>
-            <div>
-                <label for="resolution-details" class="block text-sm font-medium text-gray-700">Resolution Notes</label>
-                <textarea id="resolution-details" name="resolution_details" rows="3" required placeholder="Document steps taken or internal notes..." class="mt-1 block w-full p-2 border border-gray-300 rounded-md shadow-sm"></textarea>
-            </div>
-            <div class="modal-footer">
-                <button type="button" id="close-modal-btn-inner" class="bg-gray-200 text-gray-700 px-4 py-2 rounded-md text-sm font-medium hover:bg-gray-300">Close</button>
-                <button type="submit" id="update-status-btn" class="primary-bg text-white px-4 py-2 rounded-md text-sm font-medium hover:bg-opacity-90">Update Grievance Status</button>
-            </div>
-        </form>
+            <button type="button" data-action="closeView" class="text-slate-400 hover:text-slate-700 text-xl leading-none" aria-label="Close">&times;</button>
+        </div>
+        <div id="view-body" class="grid grid-cols-1 sm:grid-cols-2 gap-4"></div>
+        <div class="mt-6 flex justify-end gap-2">
+            <button type="button" data-action="closeView" class="px-4 py-2 rounded-md text-sm font-medium border border-gray-300 text-gray-700 hover:bg-gray-50">Close</button>
+            <button type="button" data-action="statusFromView" class="primary-bg text-white px-4 py-2 rounded-md text-sm font-medium hover:bg-opacity-90">Change status</button>
+        </div>
     </div>
 </div>
 
-<!-- Modal for a DPO-logged grievance (one that arrived by email, phone or letter, not via the app) -->
-<div id="log-grievance-modal-overlay" class="modal-overlay">
-    <div class="modal-content" style="max-width: 600px;">
-        <h2 class="text-2xl font-semibold primary-text mb-2">Log a Grievance</h2>
-        <p class="text-sm text-gray-500 mb-4">For a grievance that reached you outside the principal's usual self-service flow (an email, a phone call, a letter), so it is tracked in the same queue and against the same SLA as one submitted through the app. This will be recorded against your operator account.</p>
-        <form id="log-grievance-form" class="space-y-3">
-            <div>
-                <label for="log-grievance-user-id" class="block text-sm font-medium text-gray-700">Data Principal Identifier (email or mobile)</label>
-                <input type="text" id="log-grievance-user-id" name="user_id" required class="mt-1 block w-full p-2 border border-gray-300 rounded-md shadow-sm" placeholder="e.g. name@example.com">
+<!-- Change the status of one request -->
+<div id="status-modal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="status-title">
+    <div class="modal-content" style="max-width: 520px;">
+        <h3 id="status-title" class="text-lg font-bold text-slate-800">Change status</h3>
+        <p id="status-subtitle" class="text-xs text-slate-400 mt-0.5 mb-4"></p>
+        <form id="status-form" novalidate>
+            <label for="new-status" class="field-label block mb-1">New status</label>
+            <select id="new-status" class="w-full p-2 border border-gray-300 rounded-md text-sm mb-4">
+                <option value="NEW">New</option>
+                <option value="AWAITING_VERIFICATION">Awaiting verification</option>
+                <option value="IN_PROGRESS">In progress</option>
+                <option value="AWAITING_SYSTEM_OWNER">Awaiting system owner</option>
+                <option value="FORWARDED_TO_PARTNER">Forwarded to partner</option>
+                <option value="CLOSED">Closed</option>
+            </select>
+
+            <!-- Asked for only when closing -->
+            <div id="close-fields" class="hidden">
+                <label for="outcome" class="field-label block mb-1">Outcome</label>
+                <select id="outcome" class="w-full p-2 border border-gray-300 rounded-md text-sm mb-1">
+                    <option value="FULFILLED">Fulfilled</option>
+                    <option value="PARTLY_FULFILLED">Partly fulfilled</option>
+                    <option value="DECLINED">Declined</option>
+                    <option value="FORWARDED">Forwarded</option>
+                    <option value="WITHDRAWN">Withdrawn</option>
+                </select>
+                <p id="outcome-hint" class="text-xs text-slate-500 mb-4"></p>
+                <label for="outcome-reason" class="field-label block mb-1">Reason given to the person</label>
+                <textarea id="outcome-reason" rows="3" maxlength="1000" class="w-full p-2 border border-gray-300 rounded-md text-sm" placeholder="What was done, or why the request was not granted"></textarea>
             </div>
-            <div class="grid grid-cols-2 gap-3">
-                <div>
-                    <label for="log-grievance-channel" class="block text-sm font-medium text-gray-700">How it was received</label>
-                    <select id="log-grievance-channel" name="channel" required class="mt-1 block w-full p-2 border border-gray-300 rounded-md shadow-sm">
-                        <option value="EMAIL">Email</option>
-                        <option value="PHONE">Phone</option>
-                        <option value="LETTER">Letter</option>
-                        <option value="IN_PERSON">In Person</option>
-                        <option value="OTHER">Other</option>
-                    </select>
-                </div>
-                <div>
-                    <label for="log-grievance-type" class="block text-sm font-medium text-gray-700">Category</label>
-                    <select id="log-grievance-type" name="type" required class="mt-1 block w-full p-2 border border-gray-300 rounded-md shadow-sm">
-                        <option value="DATA_ACCESS_REQUEST">Data Access Request</option>
-                        <option value="CORRECTION_REQUEST">Correction Request</option>
-                        <option value="ERASURE_REQUEST">Erasure Request</option>
-                        <option value="NOMINATE_REQUEST">Nomination Request</option>
-                        <option value="COMPLAINT_REQUEST">Complaint</option>
-                        <option value="WITHDRAWAL_REQUEST">Consent Withdrawal Request</option>
-                    </select>
-                </div>
-            </div>
-            <div>
-                <label for="log-grievance-subject" class="block text-sm font-medium text-gray-700">Subject</label>
-                <input type="text" id="log-grievance-subject" name="subject" required maxlength="255" class="mt-1 block w-full p-2 border border-gray-300 rounded-md shadow-sm" placeholder="Short summary">
-            </div>
-            <div>
-                <label for="log-grievance-description" class="block text-sm font-medium text-gray-700">Description</label>
-                <textarea id="log-grievance-description" name="description" rows="4" required class="mt-1 block w-full p-2 border border-gray-300 rounded-md shadow-sm" placeholder="What the principal told you, in as much detail as they gave..."></textarea>
-            </div>
-            <p id="log-grievance-error" class="text-sm text-red-600 hidden"></p>
-            <div class="modal-footer">
-                <button type="button" id="log-grievance-cancel-btn" data-action="closeLogGrievance" class="bg-gray-200 text-gray-700 px-4 py-2 rounded-md text-sm font-medium hover:bg-gray-300">Cancel</button>
-                <button type="submit" id="log-grievance-submit-btn" class="primary-bg text-white px-4 py-2 rounded-md text-sm font-medium hover:bg-opacity-90">Log Grievance</button>
+
+            <p id="status-error" class="hidden mt-3 text-sm text-red-600" role="alert"></p>
+            <div class="mt-6 flex justify-end gap-2">
+                <button type="button" data-action="closeStatus" class="px-4 py-2 rounded-md text-sm font-medium border border-gray-300 text-gray-700 hover:bg-gray-50">Cancel</button>
+                <button type="submit" id="status-save" class="primary-bg text-white px-4 py-2 rounded-md text-sm font-medium hover:bg-opacity-90">Save status</button>
             </div>
         </form>
     </div>
@@ -388,5 +275,4 @@
 <script src="reveal.js"></script>
 <script src="grievances.js"></script>
 </body>
-
 </html>

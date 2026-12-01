@@ -1,0 +1,32 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "update_dpr_request_status",
+  "type": "object",
+  "properties": {
+    "_func": {
+      "type": "string"
+    },
+    "fiduciary_id": {
+      "type": "string"
+    },
+    "request_ref": {
+      "type": "string",
+      "maxLength": 20
+    },
+    "status": {
+      "type": "string"
+    },
+    "outcome": {
+      "type": "string"
+    },
+    "outcome_reason": {
+      "type": "string",
+      "maxLength": 1000
+    }
+  },
+  "required": [
+    "_func",
+    "request_ref",
+    "status"
+  ]
+}

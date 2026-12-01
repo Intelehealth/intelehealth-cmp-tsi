@@ -120,13 +120,9 @@
             <a href="ropa.html" class="nav-link">ROPA</a>
             <a href="principals.html" class="nav-link">Principals</a>
             <a href="consents.html" class="nav-link">Consents</a>
-            <a href="compliance.html" class="nav-link">Compliance</a>
-            <a href="grievances.html" class="nav-link">Grievances</a>
-            <a href="breach.html" class="nav-link">Breach</a>
+            <a href="grievances.html" class="nav-link">DPR Requests</a>
             <a href="audit.html" class="nav-link">Audit</a>
-            <a href="legal.html" class="nav-link">Legal</a>
             <a href="reports.html" class="nav-link">Reports</a>
-            <a href="team.html" class="nav-link">Team</a>
             <a href="settings.html" class="nav-link">Settings</a>
         </nav>
     </div>
@@ -155,62 +151,47 @@
         </div>
     </div>
 
-    <!-- Consolidated Metric Widgets Grid -->
-    <div class="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-4 mb-8">
+    <!-- Metric cards -->
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
 
-        <!-- Widget 1: Active Policy -->
+        <!-- Active Policy -->
         <div class="card p-4 border-t-4 border-teal-600 shadow-sm">
             <p class="text-[10px] font-black text-slate-400 uppercase tracking-widest"># Active Policy</p>
             <p class="text-3xl font-black text-slate-800 mt-2" id="metric-active-policies">--</p>
         </div>
 
-        <!-- Widget 2: Consents -->
+        <!-- Consents -->
         <div class="card p-4 border-t-4 border-blue-600 shadow-sm">
             <p class="text-[10px] font-black text-slate-400 uppercase tracking-widest"># Consents</p>
             <p class="text-3xl font-black text-slate-800 mt-2" id="metric-consents">--</p>
         </div>
 
-        <!-- Widget 3: Data Principals -->
-        <div class="card p-4 border-t-4 border-indigo-600 shadow-sm">
-            <p class="text-[10px] font-black text-slate-400 uppercase tracking-widest"># Data Principals</p>
-            <p class="text-3xl font-black text-slate-800 mt-2" id="metric-principals">--</p>
-        </div>
-
-        <!-- Widget 4: Purge Requests (Clubbed) -->
-        <div class="card p-4 border-t-4 border-amber-600 shadow-sm">
-            <p class="text-[10px] font-black text-slate-400 uppercase tracking-widest"># Purge Requests</p>
+        <!-- DPR Requests: every request to date; in red, those not closed. Not tied to the period filter. -->
+        <a href="grievances.html" class="card p-4 border-t-4 border-orange-600 shadow-sm block hover:shadow-md transition-shadow">
+            <p class="text-[10px] font-black text-slate-400 uppercase tracking-widest"># DPR Requests <span class="normal-case font-semibold tracking-normal">(all to date)</span></p>
             <div class="flex items-baseline gap-2 mt-2">
-                <span class="text-3xl font-black text-slate-800" id="metric-purge-total">--</span>
-                <span class="text-[11px] font-bold text-amber-600" id="metric-purge-pending">(-- Pending)</span>
+                <span class="text-3xl font-black text-slate-800" id="metric-dpr-total">--</span>
+                <span class="text-[11px] font-bold text-red-600" id="metric-dpr-open">(-- not closed)</span>
             </div>
-        </div>
-
-        <!-- Widget 5: Grievances (Clubbed) -->
-        <div class="card p-4 border-t-4 border-orange-600 shadow-sm">
-            <p class="text-[10px] font-black text-slate-400 uppercase tracking-widest"># Grievances</p>
-            <div class="flex items-baseline gap-2 mt-2">
-                <span class="text-3xl font-black text-slate-800" id="metric-grievances-total">--</span>
-                <span class="text-[11px] font-bold text-orange-600" id="metric-grievances-pending">(-- Pending)</span>
-            </div>
-        </div>
+        </a>
     </div>
 
-    <!-- Section: Urgent Requests Table -->
+    <!-- Open requests -->
     <div class="card">
-        <h2 class="text-lg font-bold text-slate-700 mb-4 tracking-tight">Urgent: Pending DPO Action</h2>
+        <h2 class="text-lg font-bold text-slate-700 mb-4 tracking-tight">DPO Required Actions</h2>
         <div class="overflow-x-auto">
             <table class="w-full text-left">
                 <thead>
                 <tr class="bg-slate-50 text-[10px] uppercase font-black text-slate-400 tracking-widest border-b border-slate-100">
-                    <th class="px-4 py-3">Request ID</th>
-                    <th class="px-4 py-3">Type</th>
+                    <th class="px-4 py-3">Reference</th>
+                    <th class="px-4 py-3">Right</th>
                     <th class="px-4 py-3">Submitted</th>
                     <th class="px-4 py-3">Deadline</th>
                     <th class="px-4 py-3">Status</th>
                 </tr>
                 </thead>
-                <tbody id="grievance-table-body" class="bg-white divide-y divide-slate-50 text-sm text-slate-600">
-                <tr><td colspan="5" class="p-8 text-center text-slate-400 italic">Syncing with compliance registry...</td></tr>
+                <tbody id="dpr-table-body" class="bg-white divide-y divide-slate-50 text-sm text-slate-600">
+                <tr><td colspan="5" class="p-8 text-center text-slate-400 italic">Loading open requests...</td></tr>
                 </tbody>
             </table>
         </div>

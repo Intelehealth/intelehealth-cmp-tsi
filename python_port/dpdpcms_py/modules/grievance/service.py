@@ -5,9 +5,12 @@ from dpdpcms_py.kernel.service import (
 )
 from dpdpcms_py.modules.grievance.attachments import AttachmentHandlers
 from dpdpcms_py.modules.grievance.complaints import ComplaintHandlers
+from dpdpcms_py.modules.grievance.requests import DprRequestHandlers
 from dpdpcms_py.modules.grievance.resolution import ResolutionHandlers
 from dpdpcms_py.modules.grievance.routing import RoutingHandlers
 
 
-class GrievanceService(ComplaintHandlers, AttachmentHandlers, ResolutionHandlers, RoutingHandlers, Service):
+class GrievanceService(
+    ComplaintHandlers, AttachmentHandlers, ResolutionHandlers, RoutingHandlers, DprRequestHandlers, Service
+):
     pass
