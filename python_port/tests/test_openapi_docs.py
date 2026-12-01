@@ -336,7 +336,123 @@ def test_a_module_with_no_functions_is_not_listed():
         assert "cookie_consent" not in [m["name"] for m in gen.build_spec(audience)["x-modules"]]
 
 
+# ── ready reckoner ──────────────────────────────────────────────────────────
+
+
+def test_signature_lists_required_parameters_first_then_optional_ones():
+    schema = {
+        "properties": {
+            "_func": {"type": "string"},
+            "note": {"type": "string"},
+            "limit": {"type": "integer"},
+            "user_id": {"type": "string"},
+        },
+        "required": ["user_id", "limit"],
+    }
+    assert gen.signature("f", schema) == "f(user_id: string, limit: integer, note?: string)"
+    assert gen.signature("f", {}) == "f()"
+
+
+@pytest.mark.parametrize(
+    ("schema", "shown"),
+    [
+        ({"type": "array", "items": {"type": "string"}}, "string[]"),
+        ({"type": "array", "items": {"anyOf": [{"type": "string"}, {"type": "integer"}]}}, "(string | integer)[]"),
+        ({"type": "array"}, "any[]"),
+        ({"type": "string", "nullable": True}, "string | null"),
+        ({"type": "string", "enum": ["APP", "WEB"]}, '"APP" | "WEB"'),
+        ({"type": "string", "enum": list("abcdefg")}, "string"),
+        ({"anyOf": [{"type": "string"}, {"type": "number"}]}, "string | number"),
+        ({"type": "object"}, "object"),
+        ({}, "any"),
+    ],
+)
+def test_signature_names_each_parameter_type(schema, shown):
+    assert gen.signature("f", {"properties": {"p": schema}, "required": ["p"]}) == f"f(p: {shown})"
+
+
+def _reckoner_entries(text):
+    """(module heading, route, function) for every signature line."""
+    found, module, route = [], None, None
+    for line in text.splitlines():
+        if line.startswith("## "):
+            module = line[3:]
+        elif line.startswith("#### "):
+            route = re.search(r"`(/api/v1/[a-z]+/[a-z]+)/\{function\}`", line).group(1)
+        elif line.startswith("- `") and module != "Contents":
+            found.append((module, route, re.match(r"- `(\w+)\(", line).group(1)))
+    return found
+
+
+@pytest.mark.parametrize("audience", ["public", "internal"])
+def test_reckoner_has_one_signature_per_documented_function(audience):
+    entries = _reckoner_entries(gen.render_reckoner(audience))
+    assert sorted(f"{route}/{func}" for _, route, func in entries) == sorted(gen.build_spec(audience)["paths"])
+
+
+@pytest.mark.parametrize("audience", ["public", "internal"])
+def test_reckoner_files_each_function_under_its_module_in_brd_order(audience):
+    spec = gen.build_spec(audience)
+    heading = {
+        m["name"]: m["title"] if m["kind"] == "module" else f"Extension: {m['title']}" for m in spec["x-modules"]
+    }
+    entries = _reckoner_entries(gen.render_reckoner(audience))
+    for module, route, func in entries:
+        assert module == heading[spec["paths"][f"{route}/{func}"]["post"]["x-module"]], func
+    assert list(dict.fromkeys(module for module, _, _ in entries)) == list(heading.values())
+
+
+def test_reckoner_states_what_each_function_needs():
+    by_func = {}
+    route = None
+    for line in gen.render_reckoner("internal").splitlines():
+        if line.startswith("#### "):
+            route = re.search(r"`(/api/v1/[a-z]+/[a-z]+)/", line).group(1)
+        elif line.startswith("- `") and route:
+            by_func[(route, re.match(r"- `(\w+)\(", line).group(1))] = line
+    assert "permission `role:manage`" in by_func[("/api/v1/admin/role", "create_role")]
+    assert "no credential" in by_func[("/api/v1/admin/operator", "login")]
+    purge = by_func[("/api/v1/client/compliance", "confirm_purge_status")]
+    assert "API key only" in purge and "scope `PURGE`" in purge
+    record = by_func[("/api/v1/client/consent", "record_consent")]
+    assert "API key or principal token" in record and "scope `WRITE`" in record
+    assert "bootstrap token" in next(line for (r, _), line in by_func.items() if r.startswith("/api/v1/bootstrap/"))
+    assert "also GET" in by_func[("/api/v1/admin/admindash", "get_admin_metrics")]
+    assert "also GET" not in record
+
+
+def test_public_reckoner_carries_nothing_internal():
+    text = gen.render_reckoner("public")
+    assert "/api/v1/admin/" not in text and "/api/v1/bootstrap/" not in text
+    assert "permission `" not in text and "sso_login" not in text
+    assert not re.search(r"— [A-Z]{1,4}\d{0,2}-\d+[a-z]?:", text)
+
+
+def test_reckoner_prose_is_safe_for_the_portal():
+    # The portal reads the file as MDX: a bare "<" or "{" outside a code span breaks its build.
+    for audience in ("public", "internal"):
+        for line in gen.render_reckoner(audience).splitlines():
+            prose = "".join(line.split("`")[::2])
+            assert not re.search(r"(?<!\\)[<{]", prose), line
+
+
 # ── committed files ─────────────────────────────────────────────────────────
+
+
+@pytest.mark.parametrize("audience", ["public", "internal"])
+def test_committed_reckoner_is_current(audience):
+    path = gen.OUTPUT_DIR / gen.RECKONERS[audience]
+    assert path.exists(), "run: python -m dpdpcms_py.openapi_gen"
+    assert path.read_text(encoding="utf-8") == gen.render_reckoner(audience), (
+        "API changed; regenerate with: python -m dpdpcms_py.openapi_gen"
+    )
+
+
+def test_check_mode_reports_a_stale_reckoner(tmp_path, monkeypatch):
+    gen.write_all(tmp_path)
+    (tmp_path / gen.RECKONERS["internal"]).write_text("old\n", encoding="utf-8")
+    monkeypatch.setattr(gen, "OUTPUT_DIR", tmp_path)
+    assert gen.main(["--check"]) == 1
 
 
 @pytest.mark.parametrize("audience", ["public", "internal"])
@@ -350,7 +466,7 @@ def test_committed_spec_is_current(audience):
 
 def test_write_all_targets_the_given_directory(tmp_path):
     written = gen.write_all(tmp_path)
-    assert sorted(p.name for p in written) == sorted(gen.OUTPUTS.values())
+    assert sorted(p.name for p in written) == sorted([*gen.OUTPUTS.values(), *gen.RECKONERS.values()])
     assert (tmp_path / "openapi-public.json").read_text(encoding="utf-8") == gen.render("public")
 
 

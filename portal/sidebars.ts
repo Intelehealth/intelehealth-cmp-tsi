@@ -43,8 +43,10 @@ const sidebars: SidebarsConfig = {
         items: GUIDES_BY_MODULE[module.name],
       })),
   ],
-  integratorApi,
-  internalApi,
+  // The ready reckoner (docs/reference/, copied in by `npm run gen`) comes
+  // first: every signature on one page, then a page per function.
+  integratorApi: ["reference/integrator-ready-reckoner", ...integratorApi],
+  internalApi: ["reference/internal-ready-reckoner", ...internalApi],
 };
 
 export default sidebars;

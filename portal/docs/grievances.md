@@ -15,7 +15,7 @@ Scope: WRITE. Required: `user_id` (taken from a principal token), `type`, `subje
 curl -X POST https://cms.example.org/api/v1/client/grievance/submit_grievance \
   -H 'Content-Type: application/json' -H 'Authorization: Bearer <token>' \
   -d '{
-    "type": "CONSENT_COMPLAINT",
+    "type": "COMPLAINT_REQUEST",
     "subject": "Marketing messages after withdrawal",
     "description": "I withdrew marketing consent on 2 November and still receive messages.",
     "channel": "PORTAL"
@@ -26,14 +26,18 @@ curl -X POST https://cms.example.org/api/v1/client/grievance/submit_grievance \
 
 | Value | Use for |
 |---|---|
-| `GENERAL_COMPLAINT` | Anything not covered below |
-| `CONSENT_COMPLAINT` | How consent was taken or honoured |
-| `DATA_HANDLING_COMPLAINT` | How personal data was used or shared |
 | `DATA_ACCESS_REQUEST` | A request to see personal data |
 | `CORRECTION_REQUEST` | A request to correct personal data |
 | `ERASURE_REQUEST` | A request to erase personal data |
+| `NOMINATE_REQUEST` | A request to nominate another person |
+| `COMPLAINT_REQUEST` | A complaint about how consent or personal data was handled |
+| `WITHDRAWAL_REQUEST` | A request to withdraw consent |
 
-`channel` records how the grievance arrived: `PORTAL`, `EMAIL`, `PHONE`, `LETTER`, `IN_PERSON` or `OTHER`.
+The reply carries `reference_number` (for example `DPR00000042`), the reference to quote to the principal, and `grievance_id`. `grievance_id` is `null` for the short time a request can wait for its grievance record; `reference_number` is always present.
+
+`user_id` is at most 50 characters and `description` at most 2000. `full_name` (optional, at most 100 characters) is the requester's name; without it the `user_id` is used.
+
+`subject`, `channel` (`PORTAL`, `EMAIL`, `PHONE`, `LETTER`, `IN_PERSON` or `OTHER`), `language`, `consent_record_id` and `attachments` are accepted and checked but not stored yet: the grievance's subject is the name of the right requested and its channel is `PORTAL`. The due date follows the right: 60 days for erasure and complaints, 7 for consent withdrawal, 30 for the rest.
 
 Reference: [`submit_grievance`](/integrator-api/client-grievance-submit-grievance).
 

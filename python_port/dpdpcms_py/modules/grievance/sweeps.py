@@ -1,9 +1,59 @@
 from __future__ import annotations
 
+from datetime import UTC, datetime
+
 from dpdpcms_py.kernel import db, pii
 from dpdpcms_py.kernel.config import settings
 from dpdpcms_py.modules.audit_logging.ledger import log_event
+from dpdpcms_py.modules.grievance.complaints import route_new_grievance
 from dpdpcms_py.modules.notifications.api import _dpo_recipient, _notify
+
+
+def backfill_dpr_grievances() -> dict[str, int]:
+    """Make and route the grievance of every dpr_request that has none.
+
+    db/42's trigger makes a request's grievance as the request is inserted,
+    but skips when the inserting session has no encryption key — the request
+    form's API has none — so the request is never refused. This worker's
+    session has the key: dpr_request_to_grievance() makes the row here, and
+    the grievance is then routed exactly as submit_grievance routes one.
+    """
+    rows = db.all(
+        """
+        SELECT s.request_ref, s.right_code, s.identifier, dpr_request_to_grievance(s.request_id) AS grievance_id
+        FROM (
+            SELECT d.request_id, d.request_ref, d.right_code, d.identifier
+            FROM dpr_request d
+            WHERE d.request_ref IS NOT NULL AND d.status <> 'CLOSED'
+              AND NOT EXISTS (SELECT 1 FROM grievances g WHERE g.reference_number = d.request_ref)
+            ORDER BY d.request_id
+            LIMIT %s
+            FOR UPDATE OF d SKIP LOCKED
+        ) s
+        """,
+        (settings.worker_batch_size,),
+    )
+    created = 0
+    for row in rows:
+        if not row.get("grievance_id"):
+            continue  # still no key, fiduciary or known right: tried again next cycle
+        gid = str(row["grievance_id"])
+        grievance = db.one("SELECT fiduciary_id FROM grievances WHERE id = %s", (gid,))
+        fid = str(grievance["fiduciary_id"])
+        user_id = str(row["identifier"])
+        entry = {"at": datetime.now(UTC).isoformat(), "kind": "ASSIGNED", "by": "SYSTEM", "text": None}
+        route_new_grievance(gid, fid, row["right_code"], row["request_ref"], user_id, entry)
+        log_event(
+            user_id,
+            fid,
+            "APP",
+            None,
+            "GRIEVANCE_SUBMITTED",
+            {"grievance_id": gid, "type": row["right_code"], "reference_number": row["request_ref"]},
+            initiator="SYSTEM:dpr_backfill",
+        )
+        created += 1
+    return {"created": created, "waiting": len(rows) - created}
 
 
 def escalate_overdue_grievances() -> dict[str, int]:

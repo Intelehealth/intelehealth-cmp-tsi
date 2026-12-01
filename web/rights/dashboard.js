@@ -742,10 +742,12 @@
                     <h3 style="margin:0 0 20px;font-size:0.875rem;font-weight:700;color:#1e293b;">Submit a New Request</h3>
                     <label>Request Category</label>
                     <select id="g-type">
-                        <option value="GENERAL_COMPLAINT">General Inquiry</option>
+                        <option value="DATA_ACCESS_REQUEST">Right to Access Information</option>
+                        <option value="CORRECTION_REQUEST">Right to Correction/Update</option>
                         <option value="ERASURE_REQUEST">Right to Erasure (Deletion)</option>
-                        <option value="DATA_ACCESS_REQUEST">Data Portability Request</option>
-                        <option value="CORRECTION_REQUEST">Correction Request</option>
+                        <option value="NOMINATE_REQUEST">Right to Nominate</option>
+                        <option value="COMPLAINT_REQUEST">Raise a Grievance</option>
+                        <option value="WITHDRAWAL_REQUEST">Consent Withdrawal</option>
                     </select>
                     <label>Subject</label>
                     <input type="text" id="g-subject" placeholder="Brief summary of your request">

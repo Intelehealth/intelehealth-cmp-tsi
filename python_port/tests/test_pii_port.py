@@ -19,14 +19,11 @@ FID = "11111111-1111-1111-1111-111111111111"
 
 
 def _capture_submit(monkeypatch, ctx):
-    """Run submit_grievance with the DB stubbed; return the channel it inserted."""
+    """Run submit_grievance with the DB stubbed."""
     from tests.modmap import compliance as compliance_mod
 
-    inserted = []
-
-    def fake_insert(sql, params=()):
-        inserted.append((sql, params))
-        return {"id": "g1", "reference_number": "GRV-2026-ABC123"}
+    def fake_insert(sql, params=(), local=None):
+        return {"request_id": 1, "request_ref": "DPR00000001"}
 
     monkeypatch.setattr(compliance_mod, "resolve_fiduciary", lambda c: FID)
     monkeypatch.setattr(compliance_mod.db, "one", lambda sql, params=(): None)
@@ -34,44 +31,15 @@ def _capture_submit(monkeypatch, ctx):
     monkeypatch.setattr(compliance_mod.db, "execute", lambda sql, params=(): 1)
     monkeypatch.setattr(compliance_mod, "log_event", lambda *a, **k: None)
     compliance_mod.GrievanceService().submit_grievance(ctx)
-    sql, params = inserted[0]
-    assert "channel" in sql
-    return params[-1]
 
 
 def _payload(**extra):
-    return {"user_id": "asha", "type": "GENERAL_COMPLAINT", "subject": "s", "description": "d", **extra}
+    return {"user_id": "asha", "type": "COMPLAINT_REQUEST", "subject": "s", "description": "d", **extra}
 
 
-def test_grievance_channel_defaults_to_portal_for_principal_and_api_callers(monkeypatch):
-    from dpdpcms_py.kernel.context import RequestContext
-
-    def ctx(**extra):
-        return RequestContext(
-            path="/api/v1/grievance",
-            category="client",
-            service="grievance",
-            payload=_payload(channel="EMAIL"),
-            headers={},
-            fiduciary_id=FID,
-            **extra,
-        )
-
-    assert _capture_submit(monkeypatch, ctx(auth_via_principal_jwt=True, principal_user_id="asha")) == "PORTAL"
-    assert _capture_submit(monkeypatch, ctx(app_id="app-1")) == "PORTAL"
-    assert _capture_submit(monkeypatch, ctx()) == "PORTAL"
-
-
-def test_dpo_can_log_offline_grievance_with_channel(monkeypatch):
-    from dpdpcms_py.kernel.errors import ApiError
-
-    ctx = _ctx(FID, _payload(channel="PHONE"), operator_id="op-1")
-    assert _capture_submit(monkeypatch, ctx) == "PHONE"
-    # An operator who names no channel gets the default.
-    assert _capture_submit(monkeypatch, _ctx(FID, _payload(), operator_id="op-1")) == "PORTAL"
-    with pytest.raises(ApiError) as err:
-        _capture_submit(monkeypatch, _ctx(FID, _payload(channel="FAX"), operator_id="op-1"))
-    assert err.value.status == 400
+# The channel a submission names is a placeholder field since requests are taken
+# in dpr_request: checked, stored nowhere (tests/test_dpr_intake.py). The
+# grievances.channel column and its check are still covered below.
 
 
 @needs_db
@@ -83,7 +51,7 @@ def test_grievance_channel_column_defaults_portal(tx):
         enc, h = _enc_hmac(cur, "asha")
         cur.execute(
             "INSERT INTO grievances (id, user_id_enc, user_id_hmac, fiduciary_id, type, subject, description, status)"
-            " VALUES (uuid_generate_v4(), %s, %s, %s, 'GENERAL_COMPLAINT', 's', 'd', 'NEW') RETURNING channel",
+            " VALUES (uuid_generate_v4(), %s, %s, %s, 'COMPLAINT_REQUEST', 's', 'd', 'NEW') RETURNING channel",
             (enc, h, fid),
         )
         assert cur.fetchone()["channel"] == "PORTAL"
@@ -687,7 +655,7 @@ def test_erasure_writes_encrypted_placeholder_and_is_repeatable(tx):
         _seed_consent(cur, fid, pol, pid, ip="9.9.9.9", user_agent="curl/8")
         _seed_consent(cur, fid, pol, "ramesh@example.org", ip="1.2.3.5")
     GrievanceService().submit_grievance(
-        _api_ctx(fid, {"user_id": pid, "type": "GENERAL_COMPLAINT", "subject": "s", "description": "d"})
+        _api_ctx(fid, {"user_id": pid, "type": "COMPLAINT_REQUEST", "subject": "s", "description": "d"})
     )
     with tx.cursor() as cur:
         cur.execute(
@@ -787,7 +755,7 @@ def test_grievance_search_by_principal_is_exact_match(tx):
     service = GrievanceService()
     for user in ("asha@example.org", "asha@example.org.in", "Asha@example.org"):
         service.submit_grievance(
-            _api_ctx(fid, {"user_id": user, "type": "GENERAL_COMPLAINT", "subject": "s", "description": "d"})
+            _api_ctx(fid, {"user_id": user, "type": "COMPLAINT_REQUEST", "subject": "s", "description": "d"})
         )
 
     def search(term):
@@ -817,7 +785,7 @@ def test_principal_grievance_log_entry_names_no_principal_id(tx):
         fid, _ = _seed_tenant(cur)
     service = GrievanceService()
     gid = service.submit_grievance(
-        _api_ctx(fid, {"user_id": pid, "type": "GENERAL_COMPLAINT", "subject": "s", "description": "d"})
+        _api_ctx(fid, {"user_id": pid, "type": "COMPLAINT_REQUEST", "subject": "s", "description": "d"})
     )["grievance_id"]
     principal = RequestContext(
         path="/api/v1/rights",
@@ -857,7 +825,7 @@ def test_export_job_writes_masked_principal_ids(tx, tmp_path, monkeypatch):
         fid, pol = _seed_tenant(cur)
     _grant(fid, pol, pid)
     GrievanceService().submit_grievance(
-        _api_ctx(fid, {"user_id": pid, "type": "GENERAL_COMPLAINT", "subject": "s", "description": "d"})
+        _api_ctx(fid, {"user_id": pid, "type": "COMPLAINT_REQUEST", "subject": "s", "description": "d"})
     )
     for subtype in ("CONSENT", "PRINCIPAL", "GRIEVANCE"):
         JobService().create_job(_ctx(fid, {"job_type": "EXPORT", "subtype": subtype}, operator_id="op-1"))
@@ -1482,7 +1450,7 @@ def _seed_revealable(cur, fid, pol):
     enc, hmac = _pid(cur, "asha")
     cur.execute(
         "INSERT INTO grievances (user_id_enc, user_id_hmac, fiduciary_id, type, subject, description,"
-        " reference_number) VALUES (%s, %s, %s, 'GENERAL_COMPLAINT', 's', 'd', %s) RETURNING id",
+        " reference_number) VALUES (%s, %s, %s, 'COMPLAINT_REQUEST', 's', 'd', %s) RETURNING id",
         (enc, hmac, fid, f"GRV-2026-{fid[:6].upper()}"),
     )
     grievance_id = str(cur.fetchone()["id"])
@@ -2315,7 +2283,7 @@ def test_pending_grievance_queue_carries_no_ciphertext_and_masks_the_principal(t
         fid, _ = _seed_tenant(cur)
         cur.execute(
             "INSERT INTO grievances (user_id_enc, user_id_hmac, fiduciary_id, type, subject, description)"
-            f" VALUES ({_ASHA_ENC}, {_ASHA_HMAC}, %s, 'GENERAL_COMPLAINT', 's', 'd')",
+            f" VALUES ({_ASHA_ENC}, {_ASHA_HMAC}, %s, 'COMPLAINT_REQUEST', 's', 'd')",
             (fid,),
         )
     (row,) = AdminDashService().list_pending_grievances(_ctx(fid, {"fiduciary_id": fid}, operator_id="op-1"))

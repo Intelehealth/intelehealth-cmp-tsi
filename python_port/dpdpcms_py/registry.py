@@ -67,6 +67,7 @@ SWEEP_ORDER = (
     "time_bound_purposes",
     "superseded_policies",
     "alerts",
+    "dpr_backfill",
     "grievances",
     "retention",
     "jobs",

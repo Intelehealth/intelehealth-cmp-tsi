@@ -5,3 +5,5 @@ build/
 .specs/
 docs/integrator-api/
 docs/internal-api/
+# Copied by `npm run gen` from ../docs/api/ready-reckoner-*.md
+docs/reference/

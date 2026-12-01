@@ -91,7 +91,7 @@ class AuditService(Service):
         # P6-12: the full-ledger walk runs in the worker; report its latest
         # verdict alongside this bounded on-demand window.
         result["last_full_verification"] = latest_chain_verification()
-        if not ctx.fiduciary_id:
+        if not ctx.fiduciary_id or ctx.platform_admin:
             # P16-02: the platform-wide view also reports the sealed pre-db/32 ledger.
             from dpdpcms_py.modules.audit_logging.ledger import latest_legacy_verification
 

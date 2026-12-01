@@ -135,8 +135,13 @@ Postgres init scripts in `db/` run **once** when the data volume is first create
 | `35_evidence_ip_encryption.sql` | Guardian evidence (`parental_verification_logs.verification_ref_id`, `.proof_metadata`) and the consent session IP (`consent_records.ip_address`) replaced by encrypted `<col>_enc`; `audit_logs.source_ip` widened to TEXT (partitions and archive tables too) so new audit rows store the client IP encrypted; `tsi_audit_source_ip()` shows it in console audit reads. Needs `app.enc_key` set when either table has rows (fails before changing anything otherwise) |
 | `36_pii_reveal_permission.sql` | Adds `pii:reveal` to the built-in DPO role, for the audited, rate-limited `reveal_user_id` (admin `pii` service). Additive |
 | `37_p16_remediation.sql` | P16-02: append-only triggers back on `audit_logs_legacy_pre32`, its row count and chain head sealed (`audit_legacy_ledger_seal`, verdicts in `audit_legacy_ledger_verifications`); P16-03: the webhook payload floor accepts sealed principal keys; P16-04: `tsi_lookup_key()` and the delivery floor check lookup HMACs with `PII_LOOKUP_KEY` |
+| `38_dpr_request.sql` | Data principal rights request schema, recorded as deployed: `dpr_request`, `dpr_otp`, `dpr_otp_send_log`, lookups `dpr_right_type` / `dpr_requester_type` / `dpr_requester_relation` / `dpr_nominee_relationship` (seeded), the per-right grievance copies `erasure_requests` / `access_requests` / `dpr_withdraw_requests`, and the trigger that copies an `ERASURE_REQUEST` grievance into `erasure_requests`. |
+| `39_dpr_request_rls.sql` | Row-level security on `dpr_request`, which holds requester names, identifiers and e-mail addresses in plain text: enabled, with the `tsi_unrestricted` policy every other table carries, so a `tsi_tenant_reader` login reads none of it. |
+| `40_dpr_right_code_fk.sql` | `dpr_request.right_code` references `dpr_right_type`. The one row written before the six codes were fixed (`ACCESS`) is corrected to `DATA_ACCESS_REQUEST` first; any other unknown code is reported and left, and the key then checks new rows only. |
+| `41_dpr_status_sync.sql` | `dpr_request` follows its grievance (tied by `request_ref` = `grievances.reference_number`): trigger `trg_grievances_sync_to_dpr_request` copies status (`RESOLVED`/`CLOSED` to `CLOSED`, `ESCALATED` to `IN_PROGRESS`), the assigned officer, `acknowledged_at`, `closed_at`, `responded_at`, and the outcome and its reason on resolution; a reopened grievance reopens the request. |
+| `42_dpr_request_intake.sql` | Rights requests are taken in `dpr_request` (`submit_grievance` inserts there, as the request form's API does). Trigger `trg_dpr_request_before_insert` sets `request_ref` (`DPR00000001`) and `due_date` from `dpr_right_type.sla_days`; `trg_dpr_request_after_insert` makes the request's `grievances` row through `dpr_request_to_grievance()`. A session with no `app.enc_key` gets its request inserted with no grievance (a warning, never an error); the worker's `dpr_backfill` sweep makes and routes it. |
 
-**Existing deployments** that already have a Postgres volume must apply `13`–`37` manually (each of `13`–`37` is idempotent; `01`–`12` are for an empty database only). Example:
+**Existing deployments** that already have a Postgres volume must apply `13`–`41` manually (each of `13`–`41` is idempotent; `01`–`12` are for an empty database only). Example:
 
 ```bash
 for f in db/13_breach_notification_deadline.sql db/14_nomination_data_correction.sql \
@@ -150,7 +155,9 @@ for f in db/13_breach_notification_deadline.sql db/14_nomination_data_correction
          db/31_grievance_channel.sql db/32_partition_audit_logs.sql \
          db/33_audit_archive_registry.sql db/34_principal_pii_encryption.sql \
          db/35_evidence_ip_encryption.sql db/36_pii_reveal_permission.sql \
-         db/37_p16_remediation.sql; do
+         db/37_p16_remediation.sql db/38_dpr_request.sql \
+         db/39_dpr_request_rls.sql db/40_dpr_right_code_fk.sql \
+         db/41_dpr_status_sync.sql db/42_dpr_request_intake.sql; do
   psql "$DATABASE_URL" -f "$f"
 done
 ```

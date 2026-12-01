@@ -9,7 +9,7 @@ import psycopg
 from fastapi import FastAPI, Request
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, PlainTextResponse, RedirectResponse, Response
 
-from dpdpcms_py.kernel import db
+from dpdpcms_py.kernel import db, single_fiduciary
 from dpdpcms_py.kernel.config import WEB_ROOT, settings
 from dpdpcms_py.kernel.context import RequestContext
 from dpdpcms_py.kernel.errors import ApiError, error_body
@@ -408,6 +408,41 @@ def _bootstrap_authorized(ctx: RequestContext) -> bool:
 
 
 def authenticate(ctx: RequestContext) -> None:
+    _authenticate(ctx)
+    _pin_fiduciary(ctx)
+
+
+def _pin_fiduciary(ctx: RequestContext) -> None:
+    """Bind the request to the one fiduciary this deployment serves.
+
+    Runs after the credential is checked. A credential issued for another
+    fiduciary is refused rather than re-pointed: re-pointing would hand that
+    key, operator or principal the served fiduciary's records. A fiduciary_id
+    in the request body is never trusted; it is overwritten.
+    """
+    if not single_fiduciary.enabled() or ctx.category == "bootstrap":
+        return
+    fid = single_fiduciary.fiduciary_id()
+    unauthenticated = ctx.category == "public" or (ctx.category == "admin" and ctx.func in ADMIN_NOAUTH_FUNCS)
+    global_admin = ctx.category == "admin" and bool(ctx.operator_id) and not ctx.fiduciary_id
+    if fid is None:
+        # Not created yet: sign-in and a global ADMIN still work, so it can be.
+        if unauthenticated or global_admin:
+            return
+        raise ApiError(
+            503,
+            "Service Unavailable",
+            f"The fiduciary with primary domain '{single_fiduciary.domain()}' has not been set up.",
+        )
+    if ctx.fiduciary_id and str(ctx.fiduciary_id).lower() != fid:
+        raise ApiError(403, "Forbidden", "This credential belongs to a fiduciary this deployment does not serve.")
+    if not unauthenticated:
+        ctx.platform_admin = global_admin
+        ctx.fiduciary_id = fid
+    ctx.payload["fiduciary_id"] = fid
+
+
+def _authenticate(ctx: RequestContext) -> None:
     func = ctx.func
     if ctx.category == "public":
         if func not in PUBLIC_ALLOWED_FUNCS:

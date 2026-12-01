@@ -7,12 +7,23 @@ Two OpenAPI 3.0.3 documents describe the Python port's API. Both are generated f
 | `openapi-public.json` | `/api/v1/client/` and `/api/v1/public/` | Fiduciary integrators. This is the only file meant to be shared outside the team. |
 | `openapi-internal.json` | Everything: `admin`, `bootstrap`, `client`, `public`, with the role permission each admin function needs | Developers working on the CMS. |
 
+## Ready reckoner
+
+Every function's signature on one page, grouped by BRD module and then by service. Generated with the specs, from the same tables.
+
+| File | Covers |
+|---|---|
+| [`ready-reckoner-public.md`](ready-reckoner-public.md) | The integrator API. May be shared outside the team. |
+| [`ready-reckoner-internal.md`](ready-reckoner-internal.md) | Every function, with the role permission each admin function needs. |
+
+A line reads `function(required: type, optional?: type)`, then what the call needs (API key scope, role permission, or no credential), "also GET" where the function is a read, and the first sentence of its docstring. A list of allowed values is spelt out up to six values; longer lists, lengths and patterns are in the spec file.
+
 ## Regenerate
 
 ```bash
 cd python_port
-python -m dpdpcms_py.openapi_gen          # rewrite both files
-python -m dpdpcms_py.openapi_gen --check  # exit 1 if either is stale
+python -m dpdpcms_py.openapi_gen          # rewrite the four files
+python -m dpdpcms_py.openapi_gen --check  # exit 1 if any is stale
 ```
 
 Regenerate after adding, removing or renaming a service function, changing a validator schema in `web/WEB-INF/validator/`, or changing an allow-list, scope or permission. `python_port/tests/test_openapi_docs.py` fails when the committed files no longer match the code, so CI catches a missed regeneration.

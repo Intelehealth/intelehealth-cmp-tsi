@@ -40,6 +40,17 @@ const internal = load("openapi-internal.json");
 internal.servers = SERVERS;
 save("internal.json", groupByModule(internal));
 
+// The ready reckoners (every signature on one page, by BRD module) are
+// generated beside the specs. Each opens its API reference in the portal.
+const reference = join(here, "..", "docs", "reference");
+mkdirSync(reference, { recursive: true });
+for (const [from, to] of [
+  ["ready-reckoner-public.md", "integrator-ready-reckoner.md"],
+  ["ready-reckoner-internal.md", "internal-ready-reckoner.md"],
+]) {
+  writeFileSync(join(reference, to), readFileSync(join(source, from), "utf8"));
+}
+
 console.log(
   `prepared ${Object.keys(integrator.paths).length} integrator and ${Object.keys(internal.paths).length} internal paths`,
 );

@@ -15,13 +15,17 @@
     "type": {
       "type": "string",
       "enum": [
-        "GENERAL_COMPLAINT",
-        "ERASURE_REQUEST",
         "DATA_ACCESS_REQUEST",
         "CORRECTION_REQUEST",
-        "CONSENT_COMPLAINT",
-        "DATA_HANDLING_COMPLAINT"
+        "ERASURE_REQUEST",
+        "NOMINATE_REQUEST",
+        "COMPLAINT_REQUEST",
+        "WITHDRAWAL_REQUEST"
       ]
+    },
+    "full_name": {
+      "type": "string",
+      "maxLength": 100
     },
     "subject": {
       "type": "string"

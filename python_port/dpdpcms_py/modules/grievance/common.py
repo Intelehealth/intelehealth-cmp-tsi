@@ -4,12 +4,12 @@ from dpdpcms_py.kernel import db, pii
 from dpdpcms_py.kernel.context import RequestContext
 
 GRIEVANCE_TYPES = {
-    "GENERAL_COMPLAINT",
-    "ERASURE_REQUEST",
     "DATA_ACCESS_REQUEST",
     "CORRECTION_REQUEST",
-    "CONSENT_COMPLAINT",
-    "DATA_HANDLING_COMPLAINT",
+    "ERASURE_REQUEST",
+    "NOMINATE_REQUEST",
+    "COMPLAINT_REQUEST",
+    "WITHDRAWAL_REQUEST",
 }
 
 

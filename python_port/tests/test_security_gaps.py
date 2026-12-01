@@ -1881,8 +1881,8 @@ def test_gr_07_submit_grievance_routes_to_dpo(monkeypatch):
     def fake_one(sql, params=()):
         if "FROM operators" in sql and "role = 'DPO'" in sql:
             return dpo_row
-        if "SELECT COUNT(*) FROM consent_records" in sql:
-            return None
+        if "FROM grievances" in sql and "reference_number" in sql:
+            return {"id": "g1"}  # the row db/42's trigger made for the request
         return None
 
     monkeypatch.setattr(compliance_mod, "resolve_fiduciary", lambda ctx: FID)
@@ -1890,7 +1890,7 @@ def test_gr_07_submit_grievance_routes_to_dpo(monkeypatch):
     monkeypatch.setattr(
         compliance_mod.db,
         "insert_returning",
-        lambda sql, params=(): {"id": "g1", "reference_number": "GRV-2026-ABC123"},
+        lambda sql, params=(), local=None: {"request_id": 1, "request_ref": "DPR00000001"},
     )
     monkeypatch.setattr(compliance_mod.db, "execute", lambda sql, params=(): executed.append(sql) or 1)
     monkeypatch.setattr(compliance_mod, "log_event", lambda *a, **k: None)
@@ -2055,6 +2055,8 @@ def test_p7_05_submit_grievance_notifies_dpo_and_stays_new(monkeypatch):
     def fake_one(sql, params=()):
         if "FROM operators" in sql and "role = 'DPO'" in sql:
             return dpo_row
+        if "FROM grievances" in sql and "reference_number" in sql:
+            return {"id": "g1"}  # the row db/42's trigger made for the request
         return None
 
     monkeypatch.setattr(compliance_mod, "resolve_fiduciary", lambda ctx: FID)
@@ -2062,7 +2064,7 @@ def test_p7_05_submit_grievance_notifies_dpo_and_stays_new(monkeypatch):
     monkeypatch.setattr(
         compliance_mod.db,
         "insert_returning",
-        lambda sql, params=(): {"id": "g1", "reference_number": "GRV-2026-ABC123"},
+        lambda sql, params=(), local=None: {"request_id": 1, "request_ref": "DPR00000001"},
     )
     monkeypatch.setattr(compliance_mod.db, "execute", lambda sql, params=(): executed.append(sql) or 1)
     monkeypatch.setattr(compliance_mod, "log_event", lambda *a, **k: None)
@@ -2181,7 +2183,7 @@ def test_routing_remove_needs_a_real_boolean(monkeypatch):
     ctx = _ctx(
         service="grievance",
         func="set_grievance_routing",
-        payload={"grievance_type": "GENERAL_COMPLAINT", "remove": "false", "department": "X", "operator_id": "op"},
+        payload={"grievance_type": "COMPLAINT_REQUEST", "remove": "false", "department": "X", "operator_id": "op"},
         fiduciary_id=FID,
     )
     with pytest.raises(ApiError):  # treated as an upsert (operator not found), never a delete

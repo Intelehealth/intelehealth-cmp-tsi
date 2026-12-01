@@ -47,6 +47,11 @@ UPGRADE_MIGRATIONS=(
   35_evidence_ip_encryption.sql
   36_pii_reveal_permission.sql
   37_p16_remediation.sql
+  38_dpr_request.sql
+  39_dpr_request_rls.sql
+  40_dpr_right_code_fk.sql
+  41_dpr_status_sync.sql
+  42_dpr_request_intake.sql
 )
 REQUIRED_SECRETS=(JWT_SECRET DB_ENCRYPTION_KEY TSI_LOOKUP_SALT BOOTSTRAP_TOKEN)
 CONTAINER_NAMES=(tsi_dpdp_cms_py_db tsi_dpdp_cms_py_server tsi_dpdp_cms_py_worker)

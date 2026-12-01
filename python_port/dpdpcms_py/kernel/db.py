@@ -77,8 +77,13 @@ def execute(sql: str, params: Iterable[Any] = ()) -> int:
         return cur.rowcount
 
 
-def insert_returning(sql: str, params: Iterable[Any] = ()) -> dict[str, Any] | None:
+def insert_returning(
+    sql: str, params: Iterable[Any] = (), local: dict[str, str] | None = None
+) -> dict[str, Any] | None:
+    """`local`: settings a trigger on the table reads, set for this transaction only."""
     with connection() as conn, conn.cursor() as cur:
+        for name, value in (local or {}).items():
+            cur.execute("SELECT set_config(%s, %s, true)", (name, value))
         cur.execute(sql, tuple(params))
         return cur.fetchone()
 

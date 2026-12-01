@@ -460,12 +460,17 @@ def _modules(services: set[str]) -> list[dict]:
     ]
 
 
-def build_spec(audience: str) -> dict:
-    """The OpenAPI 3.0.3 document for `audience` ("public" or "internal")."""
+def _audience_operations(audience: str) -> list[Operation]:
     categories = AUDIENCE_CATEGORIES[audience]
     ops = [op for op in operations() if op.category in categories]
     if audience == "public":
         ops = [op for op in ops if (op.category, op.service, op.func) not in PUBLIC_AUDIENCE_EXCLUDED]
+    return ops
+
+
+def build_spec(audience: str) -> dict:
+    """The OpenAPI 3.0.3 document for `audience` ("public" or "internal")."""
+    ops = _audience_operations(audience)
     used = {name for op in ops for requirement in _security(op) for name in requirement}
     spec: dict[str, Any] = {
         "openapi": "3.0.3",
@@ -494,23 +499,133 @@ def build_spec(audience: str) -> dict:
     return spec
 
 
+# ── ready reckoner ──────────────────────────────────────────────────────────
+
+RECKONER_TITLES = {"public": "API ready reckoner", "internal": "API ready reckoner (internal)"}
+# The order a reader meets the categories in: what an integrator calls first.
+_CATEGORY_ORDER = ("client", "public", "admin", "bootstrap")
+# An enum this short is spelt out in the signature; a longer one is on the function's page.
+_ENUM_SHOWN = 6
+
+
+def _type_name(schema: Any) -> str:
+    if not isinstance(schema, dict):
+        return "any"
+    if "anyOf" in schema:
+        name = " | ".join(_type_name(sub) for sub in schema["anyOf"])
+    elif "enum" in schema and len(schema["enum"]) <= _ENUM_SHOWN:
+        name = " | ".join(json.dumps(value) for value in schema["enum"])
+    elif schema.get("type") == "array":
+        item = _type_name(schema.get("items"))
+        name = f"({item})[]" if " | " in item else f"{item}[]"
+    else:
+        name = schema.get("type", "any")
+    return f"{name} | null" if schema.get("nullable") else name
+
+
+def signature(func: str, schema: dict) -> str:
+    """`func(required: type, optional?: type)` for a request schema.
+
+    Required parameters come first, in the schema's order; optional ones
+    follow by name, marked `?`. `_func` is the routing field, not a parameter.
+    """
+    properties = schema.get("properties", {})
+    required = [name for name in schema.get("required", []) if name != "_func"]
+    optional = sorted(name for name in properties if name not in required and name != "_func")
+    parts = [f"{name}: {_type_name(properties.get(name))}" for name in required]
+    parts += [f"{name}?: {_type_name(properties[name])}" for name in optional]
+    return f"{func}({', '.join(parts)})"
+
+
+def _access(op: Operation) -> str:
+    if not op.security:
+        return "no credential"
+    if op.category == "bootstrap":
+        return "bootstrap token"
+    if op.category == "admin":
+        return f"permission `{op.permission}`" if op.permission else "operator token"
+    who = "API key or principal token" if "principalBearer" in op.security else "API key only"
+    return f"{who}, scope `{op.scope}`" if op.scope else who
+
+
+_SENTENCE_END = re.compile(r"(?<=[.!?])\s+(?=[A-Z`])")
+_MDX_SPECIAL = re.compile(r"[<{]")
+
+
+def _summary(op: Operation) -> str:
+    """The first sentence of the docstring, safe to read as Markdown or MDX."""
+    if not op.description:
+        return ""
+    sentence = _SENTENCE_END.split(_public_text(op.description), maxsplit=1)[0]
+    # Outside a code span a "<" or "{" starts a tag or an expression in MDX.
+    pieces = sentence.split("`")
+    pieces[::2] = [_MDX_SPECIAL.sub(lambda found: "\\" + found.group(), piece) for piece in pieces[::2]]
+    return "`".join(pieces)
+
+
+def _reckoner_line(op: Operation) -> str:
+    needs = _access(op) + ("; also GET" if "get" in op.methods else "")
+    summary = _summary(op)
+    return f"- `{signature(op.func, request_schema(op.func))}` — {needs}." + (f" {summary}" if summary else "")
+
+
+def render_reckoner(audience: str) -> str:
+    """Every function's signature, by BRD module, as one Markdown page."""
+    ops = _audience_operations(audience)
+    modules = _modules({op.service for op in ops})
+    headings = {m["name"]: m["title"] if m["kind"] == "module" else f"Extension: {m['title']}" for m in modules}
+    counts = {m["name"]: sum(op.service in m["services"] for op in ops) for m in modules}
+    lines = [
+        f"# {RECKONER_TITLES[audience]}",
+        "",
+        "Generated from the code by `python -m dpdpcms_py.openapi_gen`; do not edit by hand.",
+        "",
+        f"{len(ops)} functions, grouped by BRD module and then by service. Call a function as "
+        "`POST /api/v1/{category}/{service}/{function}` with a JSON body holding the parameters shown. "
+        'A parameter marked `?` is optional. "also GET" means the function is a read and may be called '
+        "with GET, its parameters in the query string. Parameter rules (lengths, patterns, long lists of "
+        "allowed values) are in the OpenAPI file beside this one.",
+        "",
+        "## Contents",
+        "",
+        *[f"- {headings[m['name']]}: {counts[m['name']]} functions ({', '.join(m['services'])})" for m in modules],
+    ]
+    for module in modules:
+        lines += ["", f"## {headings[module['name']]}"]
+        for service in module["services"]:
+            lines += ["", f"### {service}"]
+            for category in _CATEGORY_ORDER:
+                chosen = [op for op in ops if (op.service, op.category) == (service, category)]
+                if chosen:
+                    lines += ["", f"#### {category}: `/api/v1/{category}/{service}/{{function}}`", ""]
+                    lines += [_reckoner_line(op) for op in chosen]
+    return "\n".join(lines) + "\n"
+
+
 # ── files ───────────────────────────────────────────────────────────────────
 
 OUTPUT_DIR = Path(__file__).resolve().parents[2] / "docs" / "api"
 OUTPUTS = {"public": "openapi-public.json", "internal": "openapi-internal.json"}
+RECKONERS = {"public": "ready-reckoner-public.md", "internal": "ready-reckoner-internal.md"}
 
 
 def render(audience: str) -> str:
     return json.dumps(build_spec(audience), indent=2, sort_keys=True) + "\n"
 
 
+def _documents() -> dict[str, str]:
+    """File name -> content, for everything this module generates."""
+    specs = {name: render(audience) for audience, name in OUTPUTS.items()}
+    return specs | {name: render_reckoner(audience) for audience, name in RECKONERS.items()}
+
+
 def write_all(directory: Path | None = None) -> list[Path]:
     target = directory or OUTPUT_DIR
     target.mkdir(parents=True, exist_ok=True)
     written = []
-    for audience, name in OUTPUTS.items():
+    for name, content in _documents().items():
         path = target / name
-        path.write_text(render(audience), encoding="utf-8", newline="\n")
+        path.write_text(content, encoding="utf-8", newline="\n")
         written.append(path)
     return written
 
@@ -525,8 +640,8 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     stale = [
         OUTPUT_DIR / name
-        for audience, name in OUTPUTS.items()
-        if not (OUTPUT_DIR / name).exists() or (OUTPUT_DIR / name).read_text(encoding="utf-8") != render(audience)
+        for name, content in _documents().items()
+        if not (OUTPUT_DIR / name).exists() or (OUTPUT_DIR / name).read_text(encoding="utf-8") != content
     ]
     for path in stale:
         print(f"stale: {path} (regenerate with: python -m dpdpcms_py.openapi_gen)", file=sys.stderr)

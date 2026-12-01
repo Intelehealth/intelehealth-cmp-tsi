@@ -188,6 +188,10 @@ class Settings:
     # carrying this token in X-Health-Token also gets the detail (age, failed
     # sweeps). Empty = detail never served.
     healthz_token: str = ""
+    # The one fiduciary this deployment serves, by fiduciaries.primary_domain.
+    # Every request is bound to it and a credential issued for another
+    # fiduciary is refused. Empty = multi-tenant.
+    single_fiduciary_domain: str = "intelehealth.org"
 
     @staticmethod
     def _dsn_from_env() -> str:
@@ -257,6 +261,7 @@ class Settings:
                 else _secret("DB_ENCRYPTION_KEY")
             ),
             pii_lookup_key=_pii_lookup_key(environment),
+            single_fiduciary_domain=os.getenv("SINGLE_FIDUCIARY_DOMAIN", "intelehealth.org").strip(),
             webhook_delivery_retention_days=int(os.getenv("WEBHOOK_DELIVERY_RETENTION_DAYS", "365")),
             notification_delivery_retention_days=int(os.getenv("NOTIFICATION_DELIVERY_RETENTION_DAYS", "365")),
             audit_live_years=max(int(os.getenv("AUDIT_LIVE_YEARS", "3")), 1),

@@ -31,6 +31,9 @@ class RequestContext:
     # The fiduciary_id a tenant-bound operator's request body named, before
     # authenticate() rebinds the payload to the operator's own tenant.
     requested_fiduciary_id: str | None = None
+    # A global ADMIN on a single-fiduciary deployment: bound to that fiduciary
+    # like every other caller, but still entitled to the platform-wide views.
+    platform_admin: bool = False
 
     @property
     def func(self) -> str:
