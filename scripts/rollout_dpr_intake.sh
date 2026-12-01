@@ -184,8 +184,13 @@ post_deploy() {
   local orphans; orphans="$(q "SELECT count(*) FROM dpr_request d
                                WHERE d.request_ref IS NOT NULL AND d.status <> 'CLOSED'
                                  AND NOT EXISTS (SELECT 1 FROM grievances g WHERE g.reference_number = d.request_ref)")"
-  if [ "$orphans" = "0" ]; then
-    ok 'Every open request has a grievance: the dpr_backfill sweep is working.'
+  local made; made="$(q "SELECT count(*) FROM grievances WHERE reference_number LIKE 'DPR%'")"
+  if [ "$orphans" = "0" ] && [ "$made" = "0" ]; then
+    # Nothing waiting and nothing made: this says the data is tidy, not that the intake works.
+    ok 'No open request is waiting for a grievance.'
+    warn 'No grievance carries a DPR reference yet, so neither the trigger nor the dpr_backfill sweep has been seen at work. Submit one request through the CMP and one through the form, then run this again.'
+  elif [ "$orphans" = "0" ]; then
+    ok "Every open request has a grievance ($made made from requests)."
   else
     bad "$orphans open request(s) have no grievance. Give the worker one more cycle; if they stay, check the worker log for dpr_backfill."
     q "SELECT '         ' || request_ref || '  ' || right_code || '  submitted ' || submitted_at::date
@@ -195,7 +200,7 @@ post_deploy() {
        ORDER BY request_id LIMIT 20"
   fi
   expect 'No request is without a reference' 'SELECT count(*) FROM dpr_request WHERE request_ref IS NULL' 0
-  ok "Requests: $(q 'SELECT count(*) FROM dpr_request'). Grievances with a DPR reference: $(q "SELECT count(*) FROM grievances WHERE reference_number LIKE 'DPR%'")."
+  ok "Requests: $(q 'SELECT count(*) FROM dpr_request') ($(q "SELECT count(*) FROM dpr_request WHERE status = 'CLOSED'") closed). Grievances with a DPR reference: $made."
   local unrouted; unrouted="$(q "SELECT count(*) FROM grievances
                                  WHERE reference_number LIKE 'DPR%' AND status = 'NEW' AND assigned_dpo_user_id IS NULL")"
   if [ "$unrouted" = "0" ]; then ok 'Every new DPR grievance is assigned.'
