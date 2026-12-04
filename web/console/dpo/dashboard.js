@@ -165,7 +165,7 @@
             }
             tbody.innerHTML = rows.map(r => `
                 <tr class="hover:bg-slate-50 transition-colors">
-                    <td class="px-4 py-3 font-mono text-xs"><a class="text-teal-700 font-bold hover:underline" href="grievances.html#${esc(r.right_code)}">${esc(r.request_ref)}</a></td>
+                    <td class="px-4 py-3 font-mono text-xs"><a class="text-teal-700 font-bold hover:underline" href="grievances.html#${encodeURIComponent(r.request_ref)}">${esc(r.request_ref)}</a></td>
                     <td class="px-4 py-3 font-bold text-slate-700">${esc(r.right_name || String(r.right_code || '').replace(/_/g, ' '))}</td>
                     <td class="px-4 py-3 text-slate-500">${esc(new Date(r.submitted_at).toLocaleDateString())}</td>
                     ${deadlineCell(r)}

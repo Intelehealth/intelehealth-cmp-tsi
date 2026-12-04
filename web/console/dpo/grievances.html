@@ -80,17 +80,6 @@
         }
         .sidebar-backdrop.active { display: block; }
 
-        /* One tile per right. The chosen one is outlined. */
-        .right-tile {
-            text-align: left;
-            border-top-width: 4px;
-            cursor: pointer;
-            transition: box-shadow 0.15s ease, transform 0.15s ease;
-        }
-        .right-tile:hover { box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1); transform: translateY(-1px); }
-        .right-tile:focus-visible { outline: 3px solid var(--tsi-primary); outline-offset: 2px; }
-        .right-tile.selected { outline: 2px solid var(--tsi-primary); outline-offset: 1px; background-color: #f0faf9; }
-
         .modal-overlay {
             position: fixed;
             inset: 0;
@@ -164,33 +153,25 @@
 <main class="p-4 lg:p-8 overflow-y-auto">
     <div class="mb-6">
         <h1 class="text-2xl font-black text-slate-800 tracking-tight">DPR Requests</h1>
-        <p class="text-xs font-semibold text-slate-400 mt-1">Data principal rights requests, by the right exercised. Choose a right to see its requests.</p>
+        <p class="text-xs font-semibold text-slate-400 mt-1">Data principal rights requests that are pending: every request not yet closed.</p>
     </div>
 
-    <p id="page-error" class="hidden mb-4 p-3 rounded-md bg-red-50 border border-red-200 text-sm text-red-700" role="alert"></p>
-
-    <!-- One tile per right, filled by grievances.js from get_dpr_request_counts -->
-    <div id="right-tiles" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mb-8">
-        <div class="card text-sm text-slate-400 italic">Loading rights...</div>
-    </div>
-
-    <!-- The requests of the chosen right -->
-    <div id="request-list-card" class="card hidden">
+    <!-- The pending requests, filled by grievances.js from list_open_dpr_requests -->
+    <div id="request-list-card" class="card">
         <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-4 gap-3">
             <div>
-                <h2 id="list-title" class="text-lg font-bold text-slate-700 tracking-tight">Requests</h2>
+                <h2 id="list-title" class="text-lg font-bold text-slate-700 tracking-tight">Pending requests</h2>
                 <p id="list-count" class="text-xs text-slate-400 mt-0.5"></p>
             </div>
             <div class="flex items-center gap-2">
                 <label for="status-filter" class="text-[10px] font-black text-slate-400 uppercase tracking-widest">Status</label>
                 <select id="status-filter" class="p-2 border border-gray-300 rounded-md text-sm">
-                    <option value="">All</option>
+                    <option value="">All pending</option>
                     <option value="NEW">New</option>
                     <option value="AWAITING_VERIFICATION">Awaiting verification</option>
                     <option value="IN_PROGRESS">In progress</option>
                     <option value="AWAITING_SYSTEM_OWNER">Awaiting system owner</option>
                     <option value="FORWARDED_TO_PARTNER">Forwarded to partner</option>
-                    <option value="CLOSED">Closed</option>
                 </select>
             </div>
         </div>
@@ -200,8 +181,7 @@
                 <thead>
                 <tr class="bg-slate-50 text-[10px] uppercase font-black text-slate-400 tracking-widest border-b border-slate-100">
                     <th class="px-4 py-3">Reference</th>
-                    <th class="px-4 py-3">Principal</th>
-                    <th class="px-4 py-3" id="detail-column-title">Details</th>
+                    <th class="px-4 py-3">Right</th>
                     <th class="px-4 py-3">Submitted</th>
                     <th class="px-4 py-3">Deadline</th>
                     <th class="px-4 py-3">Status</th>
