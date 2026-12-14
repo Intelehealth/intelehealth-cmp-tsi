@@ -4932,6 +4932,14 @@
         "parameters": [
           {
             "in": "query",
+            "name": "language",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
             "name": "user_id",
             "required": true,
             "schema": {
@@ -4997,6 +5005,9 @@
               "schema": {
                 "properties": {
                   "_func": {
+                    "type": "string"
+                  },
+                  "language": {
                     "type": "string"
                   },
                   "user_id": {
@@ -19381,6 +19392,14 @@
         "parameters": [
           {
             "in": "query",
+            "name": "language",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
             "name": "user_id",
             "required": true,
             "schema": {
@@ -19450,6 +19469,9 @@
               "schema": {
                 "properties": {
                   "_func": {
+                    "type": "string"
+                  },
+                  "language": {
                     "type": "string"
                   },
                   "user_id": {

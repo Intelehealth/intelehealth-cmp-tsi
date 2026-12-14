@@ -85,6 +85,21 @@ def _purpose_names(policy_content: Any, language: str) -> dict[str, str]:
     }
 
 
+def _purpose_consequences(policy_content: Any, language: str) -> dict[str, str]:
+    """purpose id (lower-case) -> withdrawal_consequence, from the same policy
+    block _purpose_names reads. A purpose the policy states none for is absent."""
+    if not isinstance(policy_content, dict) or not policy_content:
+        return {}
+    block = policy_content.get(language) or policy_content.get("en") or next(iter(policy_content.values()))
+    if not isinstance(block, dict):
+        return {}
+    return {
+        canonical_purpose_id(p.get("id")): str(p["withdrawal_consequence"])
+        for p in block.get("data_processing_purposes") or []
+        if isinstance(p, dict) and p.get("id") and p.get("withdrawal_consequence")
+    }
+
+
 def _point_granted(point: dict) -> bool:
     """Data points are stored as {data_point_id, consent_granted, consent_expiry}; an expired
     grant no longer counts. 'status' is accepted as an older alias for consent_granted."""

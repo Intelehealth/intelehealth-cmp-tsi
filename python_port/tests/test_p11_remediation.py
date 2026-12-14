@@ -294,6 +294,57 @@ def test_active_consent_without_a_policy_returns_every_active_record(tx):
     assert one["policy_id"] == pol_b and one["active_record_count"] == 1
 
 
+def test_active_consent_carries_each_purpose_withdrawal_consequence(tx):
+    """Each consented purpose is returned with the policy's withdrawal_consequence."""
+    from dpdpcms_py.modules.consent_lifecycle.service import ConsentService
+
+    def purposes(care_text, research_name):
+        return [
+            {"id": "care", "name": "Care", "withdrawal_consequence": care_text},
+            {"id": "research", "name": research_name},
+        ]
+
+    with tx.cursor() as cur:
+        fid, pol = _seed_tenant(cur)
+        cur.execute(
+            "UPDATE consent_policies SET policy_content = %s WHERE id = %s AND fiduciary_id = %s",
+            (
+                real_db.as_jsonb(
+                    {
+                        "en": {"title": "P", "data_processing_purposes": purposes("Care stops.", "Research")},
+                        "hi": {"title": "P", "data_processing_purposes": purposes("देखभाल रुक जाएगी।", "अनुसंधान")},
+                    }
+                ),
+                pol,
+                fid,
+            ),
+        )
+    service = ConsentService()
+    service.record_consent(
+        _ctx(
+            fid,
+            {
+                "user_id": "asha",
+                "policy_id": pol,
+                "data_point_consents": [
+                    {"data_point_id": "care", "consent_granted": True},
+                    {"data_point_id": "research", "consent_granted": True},
+                ],
+            },
+        )
+    )
+
+    def consequences(record):
+        return {p["data_point_id"]: p["withdrawal_consequence"] for p in record["data_point_consents"]}
+
+    out = service.get_active_consent(_ctx(fid, {"user_id": "asha"}))
+    # A purpose the policy gives no consequence for carries null, not a made-up text.
+    assert consequences(out) == {"care": "Care stops.", "research": None}
+    assert consequences(out["active_records"][0]) == {"care": "Care stops.", "research": None}
+    hindi = service.get_active_consent(_ctx(fid, {"user_id": "asha", "language": "hi"}))
+    assert consequences(hindi)["care"] == "देखभाल रुक जाएगी।"
+
+
 def test_closure_finds_a_lifecycle_row_that_was_never_canonicalised(tx):
     """P11-08: a pre-26 ' Marketing' row was skipped by an exact-match lookup."""
     from dpdpcms_py.modules.consent_lifecycle.purpose_lifecycle import close_purpose_exec

@@ -20,6 +20,7 @@ from dpdpcms_py.modules.consent_lifecycle.common import (
     _fid,
     _notify_principal,
     _point_granted,
+    _purpose_consequences,
 )
 
 NOTIF_VALIDATION_DENIED = "CONSENT_VALIDATION_DENIED"
@@ -55,8 +56,30 @@ class ValidationHandlers:
         # level stays the most recent record (the response shape integrators
         # already read); active_records carries every one of them, so a reader
         # that did not name a policy is never silently handed a partial answer.
-        out = _consent_row(ctx, rows[0])
-        out["active_records"] = [_consent_row(ctx, r) for r in rows]
+        # Each purpose carries the withdrawal_consequence its policy version
+        # states, in the language asked for; null where the policy states none.
+        language = str(ctx.payload.get("language") or "en")
+        policies = db.all(
+            "SELECT id, version, policy_content FROM consent_policies WHERE fiduciary_id = %s AND id = ANY(%s)",
+            (_fid(ctx), list({r["policy_id"] for r in rows})),
+        )
+        consequences = {
+            (p["id"], p["version"]): _purpose_consequences(p.get("policy_content"), language) for p in policies
+        }
+
+        def shown(row: dict) -> dict:
+            record = _consent_row(ctx, row)
+            texts = consequences.get((row.get("policy_id"), row.get("policy_version")), {})
+            record["data_point_consents"] = [
+                {**point, "withdrawal_consequence": texts.get(point_purpose_id(point))}
+                if isinstance(point, dict)
+                else point
+                for point in record.get("data_point_consents") or []
+            ]
+            return record
+
+        out = shown(rows[0])
+        out["active_records"] = [shown(r) for r in rows]
         out["active_record_count"] = len(rows)
         return out
 

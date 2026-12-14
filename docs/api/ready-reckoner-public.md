@@ -27,7 +27,7 @@ Generated from the code by `python -m dpdpcms_py.openapi_gen`; do not edit by ha
 
 - `erasure_request(user_id: string, fiduciary_id?: string, policy_id?: string, purpose_id?: string, purpose_ids?: string[], reason?: string)` — API key or principal token, scope `WRITE`.
 - `export_consent_history(format?: "csv" | "pdf" | "CSV" | "PDF", language?: string, user_id?: string)` — API key or principal token, scope `READ`; also GET. A principal downloads their consent history as CSV or PDF (format=pdf).
-- `get_active_consent(user_id: string)` — API key or principal token, scope `READ`; also GET.
+- `get_active_consent(user_id: string, language?: string)` — API key or principal token, scope `READ`; also GET.
 - `get_consent_record_details(fiduciary_id?: string, policy_id?: string, record_id?: string, user_id?: string)` — API key or principal token, scope `READ`; also GET.
 - `get_withdrawal_implications(user_id: string, fiduciary_id?: string, language?: string, policy_id?: string, purpose_ids?: string[])` — API key or principal token, scope `READ`; also GET. What withdrawing each consented purpose means, shown before the principal confirms — the service impact, and whether the law requires the data to be kept anyway.
 - `link_user(anonymous_user_id: string, authenticated_user_id: string)` — API key or principal token, scope `WRITE`.
