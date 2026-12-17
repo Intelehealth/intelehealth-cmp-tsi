@@ -2106,6 +2106,29 @@ def test_dpr_requests_console_asks_for_the_pending_requests_with_the_key_the_ser
     assert "submit_grievance" not in script and "Log Grievance" not in _dpo_page("grievances.html")
 
 
+def test_dpr_request_view_takes_the_outcome_and_its_reason_and_closes_the_request():
+    html = _dpo_page("grievances.html")
+    view = html[html.index('id="view-modal"') : html.index('id="status-modal"')]
+    # The view itself carries the two inputs; they are not only behind "Change status".
+    for control in ('id="close-form"', 'id="view-outcome"', 'id="view-outcome-reason"', 'id="view-close-save"'):
+        assert control in view, f"the request view has no {control}"
+    # Every outcome dpr_request allows (db/38) can be picked.
+    import re
+
+    from dpdpcms_py.modules.grievance.requests import OUTCOMES
+
+    picker = view[view.index('id="view-outcome"') : view.index("</select>", view.index('id="view-outcome"'))]
+    assert re.findall(r'value="([A-Z_]+)"', picker) == list(OUTCOMES)
+    script = _dpo_page("grievances.js")
+    save = script[script.index("async function saveOutcome") : script.index("// ---- status")]
+    # An outcome is kept only on a closed request, so saving one closes it, with the
+    # keys update_dpr_request_status reads.
+    for sent in ("_func: 'update_dpr_request_status'", "request_ref", "status: 'CLOSED'", "outcome:", "outcome_reason"):
+        assert sent in save, f"saving the outcome does not send {sent}"
+    # A closed request is shown its outcome, not asked for one.
+    assert "if (d.status !== 'CLOSED') showCloseForm(d);" in script
+
+
 @needs_db
 def test_list_principals_gives_the_console_a_user_ref_it_can_reveal(tx):
     from dpdpcms_py.kernel import pii

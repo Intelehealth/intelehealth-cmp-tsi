@@ -1,10 +1,12 @@
 // DPR Requests: the pending requests (every dpr_request row that is not closed), and
-// for each request a view and a status change.
+// for each request a view, its outcome, and a status change.
 //
 // The CSP (script-src 'self') blocks inline event handlers, so every control is wired
 // here. The list is read from dpr_request (list_open_dpr_requests); a status change
 // (update_dpr_request_status) sets the request's status and the matching status of the
-// row it was filed as together.
+// row it was filed as together. The view of a request that is not closed asks for its
+// outcome and the reason for it; saving them closes the request (the same call, with
+// the status CLOSED).
 (function () {
     'use strict';
 
@@ -191,6 +193,7 @@
         $('view-title').textContent = requestRef;
         $('view-subtitle').textContent = '';
         $('view-body').innerHTML = '<p class="text-sm text-slate-400 italic sm:col-span-2">Loading...</p>';
+        $('close-form').classList.add('hidden');
         $('view-modal').classList.add('open');
         try {
             const d = await call({ _func: 'get_dpr_request', request_ref: requestRef });
@@ -224,6 +227,7 @@
             if (Array.isArray(record.communication_log)) parts.push(field('Action log', logHtml(record.communication_log), true));
             $('view-body').innerHTML = parts.join('');
             addReveal(d);
+            if (d.status !== 'CLOSED') showCloseForm(d);
         } catch (error) {
             console.error('Could not load the request:', error);
             $('view-body').innerHTML = `<p class="text-sm text-red-600 sm:col-span-2">Could not load the request: ${esc(error.message)}</p>`;
@@ -232,6 +236,51 @@
 
     function closeView() {
         $('view-modal').classList.remove('open');
+    }
+
+    // ---- outcome (in the view) -------------------------------------------------------
+
+    // The outcome and its reason, asked for in the view of a request that is not closed.
+    function showCloseForm(d) {
+        $('view-outcome').value = 'FULFILLED';
+        $('view-outcome-reason').value = '';
+        $('view-outcome-hint').textContent = GRANT_EFFECT[d.right_code] || '';
+        $('view-close-error').classList.add('hidden');
+        $('close-form').classList.remove('hidden');
+    }
+
+    // Saving an outcome closes the request: an outcome is kept only on a closed request.
+    async function saveOutcome(event) {
+        event.preventDefault();
+        const errorEl = $('view-close-error');
+        const reason = $('view-outcome-reason').value.trim();
+        if (!reason) {
+            errorEl.textContent = 'Give the outcome reason the person will be told.';
+            errorEl.classList.remove('hidden');
+            $('view-outcome-reason').focus();
+            return;
+        }
+        const save = $('view-close-save');
+        save.disabled = true;
+        errorEl.classList.add('hidden');
+        try {
+            const result = await call({
+                _func: 'update_dpr_request_status',
+                request_ref: activeRef,
+                status: 'CLOSED',
+                outcome: $('view-outcome').value,
+                outcome_reason: reason,
+            });
+            if (!result) return;
+            closeView();
+            await loadRequests();
+        } catch (error) {
+            console.error('Could not save the outcome:', error);
+            errorEl.textContent = error.message;
+            errorEl.classList.remove('hidden');
+        } finally {
+            save.disabled = false;
+        }
     }
 
     // ---- status --------------------------------------------------------------------
@@ -309,6 +358,7 @@
     $('status-filter').addEventListener('change', renderRequests);
     $('new-status').addEventListener('change', syncCloseFields);
     $('status-form').addEventListener('submit', saveStatus);
+    $('close-form').addEventListener('submit', saveOutcome);
     // A click on the dimmed area, or Escape, closes the dialog that is open.
     ['view-modal', 'status-modal'].forEach((id) => {
         $(id).addEventListener('click', (e) => { if (e.target === $(id)) $(id).classList.remove('open'); });
