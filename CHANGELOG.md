@@ -4,6 +4,11 @@ All notable changes in this branch are documented here for reviewers and operato
 
 ## [Unreleased] — P1/P2 Python port (branch `p1_changes`)
 
+### Fixed (a rights request is acknowledged when it is submitted)
+
+- **`dpr_request.acknowledged_at`** was empty on a request until a DPO first moved it off `NEW`, although the requester had already been shown its reference. `db/44_dpr_request_acknowledged.sql` sets it to `submitted_at` in `trg_dpr_request_before_insert`, so a request from the CMP (`submit_grievance`) and one from the request form's API are both acknowledged at submission. Requests already in the table with no `acknowledged_at` take their `submitted_at`. A status change no longer moves the value.
+- **Upgrade** Apply `db/44`. It needs no stop of the server or worker.
+
 ### Changed (active consent states what withdrawing each purpose means)
 
 - **`get_active_consent`** Every entry of `data_point_consents`, in the top-level record and in each of `active_records`, has a new field `withdrawal_consequence`: the text the record's policy version states for that purpose, or null where the policy states none. It takes a new optional `language` (default `en`), with the same fallback to English as `get_withdrawal_implications`. Nothing is stored; the field is read from `consent_policies.policy_content` on each call.
@@ -120,7 +125,7 @@ Behaviour changes operators must know:
 
 **Tooling**
 
-- Unit tests under `python_port/tests/` (835 tests: P1/P2 helpers, SSRF, TOTP, roles, retention, a regression test per open defect in `test_defect_fixes.py`, BRD traceability rules in `test_brd_traceability.py`, the workbook v4 defects in `test_review_v4_fixes.py`, the workbook v5 defects in `test_review_v5_fixes.py`, the security-gap fixes in `test_security_gaps.py`, the workbook v10 findings in `test_p12_remediation.py`, the workbook v11 findings in `test_p13_remediation.py`, the revision-17 findings in `test_p16_remediation.py`, the CMP API test run e01db1 findings in `test_cmp_run_fixes.py`, the P17 security review findings in `test_p17_remediation.py`, the automated pen-test findings in `test_pentest_findings.py`, the bugs found re-verifying the BRD sheet in `test_brd_v5_bugs.py`, and DB-backed regressions in `test_integration_db.py` that run against a real Postgres and skip without one).
+- Unit tests under `python_port/tests/` (836 tests: P1/P2 helpers, SSRF, TOTP, roles, retention, a regression test per open defect in `test_defect_fixes.py`, BRD traceability rules in `test_brd_traceability.py`, the workbook v4 defects in `test_review_v4_fixes.py`, the workbook v5 defects in `test_review_v5_fixes.py`, the security-gap fixes in `test_security_gaps.py`, the workbook v10 findings in `test_p12_remediation.py`, the workbook v11 findings in `test_p13_remediation.py`, the revision-17 findings in `test_p16_remediation.py`, the CMP API test run e01db1 findings in `test_cmp_run_fixes.py`, the P17 security review findings in `test_p17_remediation.py`, the automated pen-test findings in `test_pentest_findings.py`, the bugs found re-verifying the BRD sheet in `test_brd_v5_bugs.py`, and DB-backed regressions in `test_integration_db.py` that run against a real Postgres and skip without one).
 - GitHub Actions: Ruff lint, compile/import smoke test, pytest, Docker build (see `.github/workflows/main.yml`).
 - Local deployment scripts in `scripts/local/` (preflight, init-env, deploy, migrate, bootstrap-admin, smoke-test, manage), in PowerShell (`.ps1`) and bash (`.sh`, for Linux, macOS, Git Bash and WSL), and the plan in `docs/LOCAL_DEPLOYMENT.md`.
 - `docker-compose.yml`: the exports volume and `TSI_EXPORT_PATH` are fixed at `/var/lib/tsi/exports/` inside the containers. A relative `TSI_EXPORT_PATH` in `.env` (meant for native runs) used to break `docker compose up`. The app and worker now also load `.env` via `env_file`, so optional settings (DigiLocker, SSO, attachment limit, DUMMY_OTP opt-in) reach the containers.

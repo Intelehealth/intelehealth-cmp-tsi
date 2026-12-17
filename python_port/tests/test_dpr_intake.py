@@ -443,6 +443,24 @@ def test_db_complaint_gets_a_reference_a_due_date_and_a_grievance(tx):
 
 
 @needs_db
+def test_db_request_is_acknowledged_when_it_is_submitted(tx):
+    """The requester is shown the reference at submission: that is the acknowledgement (db/44)."""
+    with tx.cursor() as cur:
+        _pin(cur)
+        req = _insert_request(cur, "k-ack-1")
+        cur.execute("SELECT acknowledged_at FROM dpr_request WHERE request_id = %s", (req["request_id"],))
+        assert cur.fetchone()["acknowledged_at"] == req["submitted_at"]
+        # A session like the request form's API, which has no key, is acknowledged all the same.
+        _drop_key(cur)
+        try:
+            req = _insert_request(cur, "k-ack-2", right="DATA_ACCESS_REQUEST")
+        finally:
+            _restore_key(cur)
+        cur.execute("SELECT acknowledged_at FROM dpr_request WHERE request_id = %s", (req["request_id"],))
+        assert cur.fetchone()["acknowledged_at"] == req["submitted_at"]
+
+
+@needs_db
 @pytest.mark.parametrize(
     "right, days", [("DATA_ACCESS_REQUEST", 30), ("ERASURE_REQUEST", 60), ("WITHDRAWAL_REQUEST", 7)]
 )
