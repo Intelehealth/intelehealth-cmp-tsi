@@ -298,7 +298,7 @@
         const css = `
             *, *::before, *::after { box-sizing: border-box; }
             body { font-family: ui-sans-serif, system-ui, sans-serif; max-width: 1000px; margin: 0 auto; padding: 32px 24px; color: #1e293b; background: #f8fafc; }
-            .page-hdr { background: #006A67; color: white; padding: 28px 36px; border-radius: 12px 12px 0 0; }
+            .page-hdr { background: #321a94; color: white; padding: 28px 36px; border-radius: 12px 12px 0 0; }
             .page-hdr-label { font-size: 0.68rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.12em; opacity: 0.75; margin-bottom: 6px; }
             .page-hdr h1 { margin: 0 0 4px; font-size: 1.5rem; font-weight: 800; }
             .page-hdr p { margin: 0; font-size: 0.82rem; opacity: 0.85; }
@@ -306,15 +306,15 @@
             .entry { border-bottom: 2px solid #f1f5f9; padding: 28px 36px; }
             .entry:last-child { border-bottom: none; }
             .entry-hdr { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 20px; }
-            .entry-title { font-size: 1rem; font-weight: 800; color: #006A67; font-family: monospace; }
+            .entry-title { font-size: 1rem; font-weight: 800; color: #321a94; font-family: monospace; }
             .badge { display: inline-block; font-size: 0.65rem; font-weight: 800; padding: 3px 10px; border-radius: 4px; }
             .badge-active { background: #dcfce7; color: #166534; }
-            .badge-consent { background: #e0f2f1; color: #006A67; }
+            .badge-consent { background: #ebe8fb; color: #321a94; }
             .section-title { font-size: 0.62rem; font-weight: 800; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.1em; border-bottom: 1px solid #f1f5f9; padding-bottom: 5px; margin: 18px 0 10px; }
             .field-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
             .field-label { font-size: 0.65rem; font-weight: 600; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 2px; }
             .field-value { font-size: 0.88rem; line-height: 1.5; }
-            .chip { display: inline-block; background: #e0f2f1; color: #00695c; font-size: 0.7rem; font-weight: 700; padding: 3px 9px; border-radius: 9999px; margin: 2px 3px 2px 0; }
+            .chip { display: inline-block; background: #ebe8fb; color: #321a94; font-size: 0.7rem; font-weight: 700; padding: 3px 9px; border-radius: 9999px; margin: 2px 3px 2px 0; }
             table { width: 100%; border-collapse: collapse; font-size: 0.83rem; margin-top: 4px; }
             th { background: #f8fafc; text-align: left; padding: 7px 10px; font-size: 0.62rem; font-weight: 700; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.07em; border-bottom: 2px solid #e2e8f0; }
             td { padding: 7px 10px; border-bottom: 1px solid #f8fafc; vertical-align: top; }
@@ -409,10 +409,10 @@
         const entryBlocks = pdfKeys.map(key => {
             const group = pdfGroups[key];
             const label = key === '__none__' ? 'Other Processing Activities' : key;
-            const hdr = `<div style="background:#f0fdfa;border-left:4px solid #0d9488;padding:10px 20px;margin:8px 0 0;">
-              <span style="font-size:0.6rem;font-weight:800;color:#0d9488;text-transform:uppercase;letter-spacing:0.1em">Policy</span>
-              <span style="font-family:monospace;font-weight:700;color:#134e4a;margin-left:8px">${esc(label)}</span>
-              <span style="font-size:0.75rem;color:#5eead4;margin-left:10px">${group.length} activit${group.length===1?'y':'ies'}</span>
+            const hdr = `<div style="background:#f7f6ff;border-left:4px solid #321a94;padding:10px 20px;margin:8px 0 0;">
+              <span style="font-size:0.6rem;font-weight:800;color:#321a94;text-transform:uppercase;letter-spacing:0.1em">Policy</span>
+              <span style="font-family:monospace;font-weight:700;color:#2a2750;margin-left:8px">${esc(label)}</span>
+              <span style="font-size:0.75rem;color:#8b7bd8;margin-left:10px">${group.length} activit${group.length===1?'y':'ies'}</span>
             </div>`;
             return hdr + group.map(entryBlock).join('');
         }).join('');

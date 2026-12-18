@@ -6,9 +6,11 @@
     <title>TSI DPDP CMS - Interactive Voice Consent</title>
     <!-- Load Tailwind CSS -->
     <script src="../vendor/tailwindcss-3.4.16.js"></script>
+    <script src="../theme.js"></script>
+    <link rel="stylesheet" href="../theme.css">
+    <link rel="icon" href="../assets/favicon.png">
     <style>
-        :root { --tsi-primary: #006A67; }
-        body { background-color: #f4fbf9; font-family: ui-sans-serif, system-ui, sans-serif; }
+        body { background-color: var(--background); }
         
         .mic-btn { width: 100px; height: 100px; border-radius: 50%; display: flex; align-items: center; justify-content: center; transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275); position: relative; }
         .recording { background-color: #ef4444 !important; }
@@ -39,7 +41,8 @@
     <!-- SETUP MODAL: API set karne ke liye -->
     <div id="setup-modal" class="modal-overlay">
         <div class="modal-content">
-            <h2 class="text-2xl font-black text-teal-800 mb-2">Voice Gateway Setup</h2>
+            <img class="brand-logo brand-chip" src="../assets/intelehealth-logo.png" alt="Intelehealth">
+            <h2 class="text-2xl font-black text-teal-800 mb-2 mt-4">Voice Gateway Setup</h2>
             <p class="text-sm text-slate-500 mb-8">Sarvam AI aur CMS Registry se connect karein.</p>
             
             <div class="space-y-4 mb-8">
@@ -61,7 +64,7 @@
                 </div>
             </div>
 
-            <button data-action="initializeVoiceTour" class="w-full py-4 bg-[#006A67] text-white rounded-2xl font-black uppercase tracking-widest text-xs shadow-xl transition-all active:scale-95">Voice Interaction Shuru Karein</button>
+            <button data-action="initializeVoiceTour" class="w-full py-4 bg-[#321a94] text-white rounded-2xl font-black uppercase tracking-widest text-xs shadow-xl transition-all active:scale-95">Voice Interaction Shuru Karein</button>
         </div>
     </div>
 
@@ -85,7 +88,7 @@
 
         <div id="interaction-controls" class="flex flex-col items-center gap-6">
             <div id="mic-container" class="flex flex-col items-center gap-4">
-                <button id="mic-trigger" disabled class="mic-btn bg-[#006A67] text-white shadow-xl outline-none transition-all">
+                <button id="mic-trigger" disabled class="mic-btn bg-[#321a94] text-white shadow-xl outline-none transition-all">
                     <div class="mic-pulse"></div>
                     <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
                         <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/>
@@ -105,7 +108,7 @@
             </div>
             <h2 class="text-2xl font-black text-slate-800 mb-2 tracking-tight">Registry Synced</h2>
             <p class="text-xs text-slate-500 mb-8 leading-relaxed px-6">Every purpose has been presented and acknowledged via voice. Lifecycle artifacts recorded successfully.</p>
-            <button data-action="reload" class="w-full py-4 bg-[#006A67] text-white rounded-2xl font-bold uppercase tracking-widest text-xs shadow-lg">Return to Dashboard</button>
+            <button data-action="reload" class="w-full py-4 bg-[#321a94] text-white rounded-2xl font-bold uppercase tracking-widest text-xs shadow-lg">Return to Dashboard</button>
         </div>
     </div>
 

@@ -5,9 +5,11 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>TSI DPDP CMS - Policy Configuration Guide</title>
     <script src="../vendor/tailwindcss-3.4.16.js"></script>
+    <script src="../theme.js"></script>
+    <link rel="stylesheet" href="../theme.css">
+    <link rel="icon" href="../assets/favicon.png">
     <style>
-        :root { --tsi-primary: #006A67; }
-        body { font-family: ui-sans-serif, system-ui, sans-serif; margin: 0; padding: 0; background-color: #f8fafc; color: #333; }
+        body { margin: 0; padding: 0; background-color: #f8fafc; color: #333; }
         .container { padding: 40px 20px; max-width: 1000px; margin: 0 auto; }
 
         .section-card { background: white; padding: 32px; border-radius: 16px; border: 1px solid #e2e8f0; margin-bottom: 32px; }
@@ -37,7 +39,7 @@
 
         /* Arrow mapping */
         .map-row { display: grid; grid-template-columns: 1fr 48px 1fr; gap: 0; margin-bottom: 24px; align-items: start; }
-        .map-arrow { display: flex; align-items: center; justify-content: center; padding-top: 10px; color: #006A67; font-size: 1.4rem; font-weight: 900; }
+        .map-arrow { display: flex; align-items: center; justify-content: center; padding-top: 10px; color: var(--tsi-primary); font-size: 1.4rem; font-weight: 900; }
 
         /* Field table */
         .field-table th { font-size: 0.68rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.07em; color: #64748b; padding: 10px 12px; border-bottom: 2px solid #e2e8f0; text-align: left; }
@@ -57,7 +59,7 @@
         .ex-table td { padding: 10px 12px; border-bottom: 1px solid #f1f5f9; font-size: 0.85rem; vertical-align: middle; }
         .ex-table tr:last-child td { border-bottom: none; }
 
-        .back-link { color: #006A67; font-weight: 700; text-decoration: none; font-size: 0.875rem; }
+        .back-link { color: var(--tsi-primary); font-weight: 700; text-decoration: none; font-size: 0.875rem; }
         .back-link:hover { text-decoration: underline; }
     </style>
 </head>
@@ -66,7 +68,8 @@
 <header class="bg-white py-8 px-6 border-b border-slate-200 shadow-sm">
     <div class="max-w-4xl mx-auto flex justify-between items-center">
         <div>
-            <a href="index.html" class="back-link">← Back to Tour</a>
+            <img class="brand-logo brand-chip" src="../assets/intelehealth-logo.png" alt="Intelehealth">
+            <a href="index.html" class="back-link" style="display:block;margin-top:10px;">← Back to Tour</a>
             <h1 class="text-2xl font-extrabold text-slate-900 mt-1">Policy Configuration Guide</h1>
             <p class="text-slate-500 mt-1 text-sm">How to translate a ROPA requirements document into a consent policy JSON.</p>
         </div>

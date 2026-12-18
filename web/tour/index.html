@@ -5,14 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>TSI DPDP CMS - Interactive Tour</title>
   <script src="../vendor/tailwindcss-3.4.16.js"></script>
+  <script src="../theme.js"></script>
+  <link rel="stylesheet" href="../theme.css">
+  <link rel="icon" href="../assets/favicon.png">
   <style>
-        :root {
-            --tsi-primary: #006A67;
-            --tsi-dark: #0f172a;
-        }
         body { background-color: #f8fafc; color: #334155; }
         .hero-gradient {
-            background: linear-gradient(135deg, #006A67 0%, #004F4C 100%);
+            background: linear-gradient(135deg, var(--tsi-primary) 0%, var(--ih-primary-dark) 100%);
         }
         .tour-row:hover { background-color: #f1f5f9; }
         .status-badge {
@@ -30,7 +29,7 @@
 <header class="bg-white py-10 px-6 border-b border-slate-200 shadow-sm">
   <div class="max-w-6xl mx-auto flex flex-col md:flex-row justify-between items-center">
     <div class="mb-6 md:mb-0 text-center md:text-left">
-      <span class="inline-block text-2xl font-extrabold mb-4" style="color: var(--tsi-primary);">TSI DPDP CMS</span>
+      <span class="inline-flex items-center gap-3 text-2xl font-extrabold mb-4" style="color: var(--tsi-primary);"><img class="brand-logo brand-chip" src="../assets/intelehealth-logo.png" alt="Intelehealth">TSI DPDP CMS</span>
       <h1 class="text-3xl font-extrabold tracking-tight text-slate-900">Compliance Tour</h1>
       <p class="text-slate-500 mt-1 text-lg font-medium">End-to-end journey through the DPDP Consent Management Ecosystem</p>
     </div>

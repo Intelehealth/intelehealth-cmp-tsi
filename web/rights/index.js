@@ -156,7 +156,7 @@
                 selectedOtpMode = match.otp_mode || 'DUMMY_OTP';
                 section.innerHTML = `
                     <div class="fiduciary-badge">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#006A67" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+                        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#321a94" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
                         <div>
                             <div style="font-size:0.7rem;color:#64748b;font-weight:700;text-transform:uppercase;">Organisation</div>
                             <div style="font-size:0.95rem;font-weight:700;color:#0f172a;">${esc(match.name)}</div>

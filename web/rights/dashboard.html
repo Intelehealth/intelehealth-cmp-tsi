@@ -6,10 +6,12 @@
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
     <title>My Privacy Dashboard</title>
     <script src="../vendor/tailwindcss-3.4.16.js"></script>
+    <script src="../theme.js"></script>
+    <link rel="stylesheet" href="../theme.css">
+    <link rel="icon" href="../assets/favicon.png">
     <script src="../vendor/qrcode-1.0.0.min.js"></script>
     <style>
-        :root { --tsi-primary: #006A67; --tsi-dark: #0f172a; }
-        body { font-family: ui-sans-serif, system-ui, sans-serif; margin: 0; padding: 0; background-color: #f4fbf9; color: #333; }
+        body { margin: 0; padding: 0; background-color: var(--background); color: #333; }
         /* Named to avoid colliding with Tailwind's own reserved ".container" utility class,
            which clobbers max-width/margin at the xl breakpoint (1280px) and silently
            breaks centering -- this is a real, observed bug, not just a precaution. */
@@ -22,7 +24,7 @@
         /* Tabs */
         .tab-bar { display: flex; border-bottom: 1px solid #e2e8f0; background: #f8fafc; }
         .tab-btn { padding: 14px 22px; font-weight: 600; font-size: 0.875rem; color: #64748b; border-bottom: 2px solid transparent; background: none; border-top: none; border-left: none; border-right: none; cursor: pointer; transition: all 0.2s; }
-        .tab-btn:hover { color: var(--tsi-primary); background: #f0fdfa; }
+        .tab-btn:hover { color: var(--tsi-primary); background: var(--background); }
         .tab-btn.active { color: var(--tsi-primary); border-bottom-color: var(--tsi-primary); background: white; }
 
         /* Cards */
@@ -37,7 +39,7 @@
 
         /* Buttons */
         .btn-primary { background-color: var(--tsi-primary); color: white; border: none; padding: 10px 20px; border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 0.875rem; transition: all 0.2s; }
-        .btn-primary:hover { background-color: #004F4C; transform: translateY(-1px); }
+        .btn-primary:hover { background-color: var(--ih-primary-dark); transform: translateY(-1px); }
         .btn-primary:disabled { background-color: #94a3b8; cursor: not-allowed; transform: none; }
         .btn-danger { background: #fef2f2; color: #b91c1c; border: 1px solid #fecaca; padding: 8px 16px; border-radius: 6px; cursor: pointer; font-weight: 700; font-size: 0.75rem; text-transform: uppercase; transition: all 0.2s; }
         .btn-danger:hover { background: #b91c1c; color: white; }
@@ -93,6 +95,7 @@
 <div class="portal-header">
     <div class="header-inner">
         <div style="display:flex;align-items:center;gap:16px;">
+            <img class="brand-logo brand-chip" src="../assets/intelehealth-logo.png" alt="Intelehealth">
             <span style="font-size:1.05rem;font-weight:800;color:var(--tsi-primary);white-space:nowrap;">TSI DPDP CMS</span>
             <div>
                 <div id="header-fiduciary" style="font-size:0.8rem;font-weight:700;color:var(--tsi-primary);text-transform:uppercase;letter-spacing:0.05em;"></div>
@@ -117,7 +120,7 @@
             <span style="font-size:0.65rem;padding:2px 8px;border-radius:9999px;font-weight:800;text-transform:uppercase;letter-spacing:0.04em;background:#f0fdf4;color:#15803d;border:1px solid #bbf7d0;">Active Session</span>
         </div>
         <div id="pca-toggle-wrap" style="position:relative;display:none;flex-shrink:0;">
-            <button data-action="togglePcaPopover" style="background:#f0fdfa;border:1px solid #99f6e4;color:var(--tsi-primary);font-size:0.7rem;font-weight:800;text-transform:uppercase;letter-spacing:0.04em;padding:6px 12px;border-radius:8px;cursor:pointer;display:flex;align-items:center;gap:6px;">
+            <button data-action="togglePcaPopover" style="background:var(--background);border:1px solid #d6d0f5;color:var(--tsi-primary);font-size:0.7rem;font-weight:800;text-transform:uppercase;letter-spacing:0.04em;padding:6px 12px;border-radius:8px;cursor:pointer;display:flex;align-items:center;gap:6px;">
                 <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><line x1="14" y1="14" x2="14" y2="21"/><line x1="21" y1="14" x2="21" y2="21"/><line x1="14" y1="21" x2="21" y2="21"/></svg>
                 PCA QR
             </button>

@@ -1,0 +1,84 @@
+/* Intelehealth theme for the CMS web app.
+   The one place the brand colours, the font and the logo strip are defined.
+   Every page links this file; theme.js maps Tailwind's teal classes onto the
+   same indigo. */
+
+:root {
+    --tsi-primary: #321a94;
+    --ih-primary-hover: #2f1e91;
+    --ih-primary-dark: #2a2750;
+    --ih-primary-tint: #b5aaea;
+    --background: #f7f6ff;
+    --ih-nav-active: #ebe8fb;
+    --tsi-dark: #2a2750;
+    --ih-accent: #ea315b;
+    --tsi-accent: #2f1e91;
+    /* The background baked into the logo image; the strip must match it. */
+    --ih-logo-bg: #2f1e91;
+}
+
+@font-face {
+    font-family: 'Quattrocento Sans';
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+    src: url(assets/fonts/QuattrocentoSans-Regular.woff2) format('woff2');
+}
+
+@font-face {
+    font-family: 'Quattrocento Sans';
+    font-style: normal;
+    font-weight: 700;
+    font-display: swap;
+    src: url(assets/fonts/QuattrocentoSans-Bold.woff2) format('woff2');
+}
+
+body {
+    font-family: 'Quattrocento Sans', ui-sans-serif, system-ui, sans-serif;
+    background-color: var(--background);
+}
+
+.primary-bg { background-color: var(--tsi-primary); }
+.primary-text { color: var(--tsi-primary); }
+
+/* The logo is a white wordmark on a solid indigo block, so it always sits on
+   a strip of the same indigo. */
+.brand-strip {
+    background-color: var(--ih-logo-bg);
+    color: #ffffff;
+    padding: 1rem 1.25rem;
+}
+
+.brand-strip .brand-name {
+    display: block;
+    margin-top: 0.25rem;
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #ffffff;
+    opacity: 0.85;
+}
+
+.brand-logo {
+    height: 2.5rem;
+    width: auto;
+    max-width: 100%;
+    display: block;
+}
+
+.brand-logo-sm { height: 1.5rem; }
+
+.brand-strip-center { text-align: center; }
+.brand-strip-center .brand-logo { margin-left: auto; margin-right: auto; }
+
+/* An inset banner at the top of a login or setup card. */
+.brand-banner { border-radius: 0.5rem; margin-bottom: 1.25rem; }
+
+/* The logo on its own, on a light surface. */
+.brand-chip { height: 2rem; border-radius: 0.375rem; flex-shrink: 0; }
+.brand-chip.brand-logo-sm { height: 1.5rem; }
+
+/* The sidebar's logo strip sits flush with the top of the sidebar. */
+div.sidebar { padding-top: 0; }
+div.sidebar .brand-strip + nav { margin-top: 1rem; }

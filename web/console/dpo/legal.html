@@ -7,18 +7,18 @@
     <title>TSI DPDP CMS - Legal Evidence Center</title>
     <!-- Load Tailwind CSS -->
     <script src="../../vendor/tailwindcss-3.4.16.js"></script>
+    <script src="../../theme.js"></script>
+    <link rel="stylesheet" href="../../theme.css">
+    <link rel="icon" href="../../assets/favicon.png">
     <script src="legal.head.js"></script>
     <style>
         :root {
-            --tsi-primary: #006A67;
-            --background: #f4fbf9;
             --card-bg: #FFFFFF;
             --radius: 0.75rem;
         }
 
         body {
             background-color: var(--background);
-            font-family: ui-sans-serif, system-ui, sans-serif;
             margin: 0;
             padding: 0;
             min-height: 100vh;
@@ -37,7 +37,7 @@
             border-radius: 6px; color: #4a5568; transition: all 0.2s ease;
         }
 
-        .nav-link:hover, .nav-link.active { background-color: #e5f5f4; color: var(--tsi-primary); font-weight: 600; }
+        .nav-link:hover, .nav-link.active { background-color: var(--ih-nav-active); color: var(--tsi-primary); font-weight: 600; }
 
         .card {
             background-color: var(--card-bg); border-radius: var(--radius);
@@ -52,7 +52,7 @@
         }
         .cert-watermark {
             position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%) rotate(-45deg);
-            font-size: 4rem; font-weight: 900; color: rgba(0, 106, 103, 0.03); pointer-events: none; white-space: nowrap;
+            font-size: 4rem; font-weight: 900; color: rgba(50, 26, 148, 0.03); pointer-events: none; white-space: nowrap;
         }
 
         .modal-overlay {
@@ -92,9 +92,7 @@
 <!-- Sidebar Navigation -->
 <div id="sidebar" class="sidebar lg:relative flex flex-col justify-between no-print">
     <div>
-        <div class="px-5 pb-6 border-b border-gray-200">
-            <span class="text-xl font-bold primary-text">TSI DPDP CMS</span>
-        </div>
+        <div class="brand-strip"><img class="brand-logo" src="../../assets/intelehealth-logo.png" alt="Intelehealth"><span class="brand-name">TSI DPDP CMS</span></div>
         <nav class="flex flex-col space-y-1 mt-4 px-3">
             <a href="dashboard.html" class="nav-link">Dashboard</a>
             <a href="policies.html" class="nav-link">Policies</a>

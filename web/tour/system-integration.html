@@ -6,12 +6,11 @@
     <title>TSI DPDP CMS - System Integration</title>
     <!-- Load Tailwind CSS -->
     <script src="../vendor/tailwindcss-3.4.16.js"></script>
+    <script src="../theme.js"></script>
+    <link rel="stylesheet" href="../theme.css">
+    <link rel="icon" href="../assets/favicon.png">
     <style>
-        :root {
-            --tsi-primary: #006A67;
-            --tsi-dark: #0f172a;
-        }
-        body { font-family: ui-sans-serif, system-ui, sans-serif; margin: 0; padding: 0; background-color: #f8fafc; color: #333; }
+        body { margin: 0; padding: 0; background-color: #f8fafc; color: #333; }
         .container { padding: 40px 20px; max-width: 1000px; margin: 0 auto; }
 
         /* Global Header Requirements Style */
@@ -130,7 +129,7 @@
 <div class="container">
     <!-- Brand Header -->
     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px;">
-        <a href="index.html" style="font-size:1.2rem;font-weight:800;color:var(--tsi-primary);text-decoration:none;">TSI DPDP CMS</a>
+        <a href="index.html" style="display:inline-flex;align-items:center;gap:12px;font-size:1.2rem;font-weight:800;color:var(--tsi-primary);text-decoration:none;"><img class="brand-logo brand-chip" src="../assets/intelehealth-logo.png" alt="Intelehealth">TSI DPDP CMS</a>
     </div>
 
     <header class="mb-8">

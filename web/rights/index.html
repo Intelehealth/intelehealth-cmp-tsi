@@ -5,19 +5,21 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>My Privacy Dashboard — Login</title>
     <script src="../vendor/tailwindcss-3.4.16.js"></script>
+    <script src="../theme.js"></script>
+    <link rel="stylesheet" href="../theme.css">
+    <link rel="icon" href="../assets/favicon.png">
     <style>
-        :root { --tsi-primary: #006A67; --tsi-dark: #0f172a; }
-        body { font-family: ui-sans-serif, system-ui, sans-serif; margin: 0; padding: 20px; background: linear-gradient(135deg, #f0fdfa 0%, #e0f2fe 100%); min-height: 100vh; display: flex; align-items: center; justify-content: center; box-sizing: border-box; }
+        body { margin: 0; padding: 20px; background: linear-gradient(135deg, #f7f6ff 0%, #ebe8fb 100%); min-height: 100vh; display: flex; align-items: center; justify-content: center; box-sizing: border-box; }
         .login-card { background: white; border-radius: 20px; box-shadow: 0 25px 50px -12px rgba(0,0,0,0.15); padding: 52px 48px; width: 100%; max-width: 480px; }
         .section-divider { border: none; border-top: 1px solid #f1f5f9; margin: 28px 0; }
         .section-label { font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: #94a3b8; margin-bottom: 20px; }
         label { display: block; font-size: 0.8rem; font-weight: 700; color: #374151; margin-bottom: 8px; }
         input, select { width: 100%; padding: 13px 14px; border: 1px solid #cbd5e1; border-radius: 10px; box-sizing: border-box; font-size: 0.95rem; margin-bottom: 22px; outline: none; transition: border-color 0.2s, box-shadow 0.2s; background: #fafafa; }
-        input:focus, select:focus { border-color: var(--tsi-primary); box-shadow: 0 0 0 3px rgba(0,106,103,0.1); background: white; }
+        input:focus, select:focus { border-color: var(--tsi-primary); box-shadow: 0 0 0 3px rgba(50, 26, 148,0.1); background: white; }
         .btn-primary { background-color: var(--tsi-primary); color: white; border: none; padding: 15px; border-radius: 10px; cursor: pointer; width: 100%; font-weight: 700; font-size: 1rem; transition: background 0.2s, transform 0.1s; margin-top: 6px; }
-        .btn-primary:hover { background-color: #004F4C; transform: translateY(-1px); }
+        .btn-primary:hover { background-color: var(--ih-primary-dark); transform: translateY(-1px); }
         .btn-primary:disabled { background-color: #94a3b8; cursor: not-allowed; transform: none; }
-        .fiduciary-badge { background: #f0fdfa; border: 1px solid #99f6e4; border-radius: 10px; padding: 14px 16px; margin-bottom: 0; display: flex; align-items: center; gap: 12px; }
+        .fiduciary-badge { background: var(--background); border: 1px solid #d6d0f5; border-radius: 10px; padding: 14px 16px; margin-bottom: 0; display: flex; align-items: center; gap: 12px; }
         .otp-hint { display: flex; align-items: center; gap: 6px; font-size: 0.78rem; color: #0369a1; background: #f0f9ff; border: 1px solid #bae6fd; border-radius: 7px; padding: 8px 12px; margin: -14px 0 22px; }
         .spinner { display: inline-block; width: 18px; height: 18px; border: 3px solid rgba(255,255,255,0.4); border-top-color: white; border-radius: 50%; animation: spin 0.7s linear infinite; vertical-align: middle; margin-right: 8px; }
         @keyframes spin { to { transform: rotate(360deg); } }
@@ -28,7 +30,7 @@
 
 <div class="login-card">
     <div style="text-align:center; margin-bottom: 36px;">
-        <span style="display:inline-block;font-size:1.3rem;font-weight:800;color:var(--tsi-primary);margin-bottom:18px;">TSI DPDP CMS</span>
+        <div class="brand-strip brand-strip-center brand-banner"><img class="brand-logo" src="../assets/intelehealth-logo.png" alt="Intelehealth"><span class="brand-name">TSI DPDP CMS</span></div>
         <h1 style="color:var(--tsi-dark);font-size:1.6rem;font-weight:800;margin:0 0 8px;">My Privacy Dashboard</h1>
         <p style="color:#64748b;font-size:0.9rem;margin:0;">Manage your consent and data rights</p>
     </div>

@@ -7,19 +7,18 @@
     <title>TSI DPDP CMS - Initial System Setup</title>
     <!-- Load Tailwind CSS -->
     <script src="../../vendor/tailwindcss-3.4.16.js"></script>
+    <script src="../../theme.js"></script>
+    <link rel="stylesheet" href="../../theme.css">
+    <link rel="icon" href="../../assets/favicon.png">
     <script src="../env.js"></script>
     <style>
         :root {
-            --tsi-primary: #006A67; /* Primary Dark Teal Color */
-            --tsi-accent: #008D8A; /* Slightly lighter for accents */
-            --background: #f4fbf9; /* Light, clean background */
             --card-bg: #FFFFFF;
             --radius: 0.5rem;
         }
 
         body {
             background-color: var(--background);
-            font-family: ui-sans-serif, system-ui, sans-serif;
             margin: 0;
             padding: 0;
             min-height: 100vh;
@@ -27,7 +26,7 @@
 
         .primary-bg { background-color: var(--tsi-primary); }
         .primary-text { color: var(--tsi-primary); }
-        .hover\:bg-primary-dark:hover { background-color: #004d4a; }
+        .hover\:bg-primary-dark:hover { background-color: var(--ih-primary-dark); }
 
         .card-login {
             background-color: var(--card-bg);
@@ -44,6 +43,7 @@
 
 <div class="card-login">
     <div class="text-center mb-8">
+        <div class="brand-strip brand-strip-center brand-banner"><img class="brand-logo" src="../../assets/intelehealth-logo.png" alt="Intelehealth"><span class="brand-name">TSI DPDP CMS</span></div>
         <h1 class="text-3xl font-bold primary-text">Super Admin Setup</h1>
     </div>
 

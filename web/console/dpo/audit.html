@@ -7,20 +7,19 @@
     <title>TSI DPDP CMS - Audit Explorer</title>
     <!-- Load Tailwind CSS -->
     <script src="../../vendor/tailwindcss-3.4.16.js"></script>
+    <script src="../../theme.js"></script>
+    <link rel="stylesheet" href="../../theme.css">
+    <link rel="icon" href="../../assets/favicon.png">
     <!-- Load SheetJS for Excel Export -->
     <script src="../../vendor/xlsx-0.18.5.full.min.js"></script>
     <style>
         :root {
-            --tsi-primary: #006A67;
-            --tsi-accent: #008D8A;
-            --background: #f4fbf9;
             --card-bg: #FFFFFF;
             --radius: 0.5rem;
         }
 
         body {
             background-color: var(--background);
-            font-family: ui-sans-serif, system-ui, sans-serif;
             margin: 0;
             padding: 0;
             min-height: 100vh;
@@ -56,7 +55,7 @@
         }
 
         .nav-link:hover, .nav-link.active {
-            background-color: #e5f5f4;
+            background-color: var(--ih-nav-active);
             color: var(--tsi-primary);
             font-weight: 600;
         }
@@ -149,9 +148,7 @@
 <!-- Sidebar Navigation -->
 <div id="sidebar" class="sidebar lg:relative flex flex-col justify-between">
     <div>
-        <div class="px-5 pb-6 border-b border-gray-200 lg:block hidden">
-            <span class="text-xl font-bold primary-text">TSI DPDP CMS</span>
-        </div>
+        <div class="brand-strip hidden lg:block"><img class="brand-logo" src="../../assets/intelehealth-logo.png" alt="Intelehealth"><span class="brand-name">TSI DPDP CMS</span></div>
         <nav class="flex flex-col space-y-1 mt-4 px-3">
             <a href="dashboard.html" class="nav-link">Dashboard</a>
             <a href="policies.html" class="nav-link">Policies</a>

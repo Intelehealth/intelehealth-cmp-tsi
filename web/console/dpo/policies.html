@@ -6,11 +6,11 @@
     <title>TSI DPDP CMS - Policy Management</title>
     <!-- Load Tailwind CSS -->
     <script src="../../vendor/tailwindcss-3.4.16.js"></script>
+    <script src="../../theme.js"></script>
+    <link rel="stylesheet" href="../../theme.css">
+    <link rel="icon" href="../../assets/favicon.png">
     <style>
         :root {
-            --tsi-primary: #006A67; /* Primary Dark Teal Color */
-            --tsi-accent: #008D8A; /* Slightly lighter for accents */
-            --background: #f4fbf9; /* Light, clean background */
             --card-bg: #FFFFFF;
             --border: 20 5.9% 90%;
             --radius: 0.5rem;
@@ -18,7 +18,6 @@
 
         body {
             background-color: var(--background);
-            font-family: ui-sans-serif, system-ui, sans-serif;
             margin: 0;
             padding: 0;
             min-height: 100vh;
@@ -58,7 +57,7 @@
         }
 
         .nav-link:hover, .nav-link.active {
-            background-color: #e5f5f4;
+            background-color: var(--ih-nav-active);
             color: var(--tsi-primary);
             font-weight: 600;
         }
@@ -185,14 +184,14 @@
         }
         .chip-area { border: 1px solid #d1d5db; border-radius: 6px; padding: 8px 10px; min-height: 42px; background: #f9fafb; }
         .chip-list { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 6px; }
-        .chip { display: inline-flex; align-items: center; gap: 4px; background: #e0f2f1; color: #00695c; font-size: 0.72rem; font-weight: 700; padding: 3px 8px; border-radius: 9999px; }
-        .chip-remove { background: none; border: none; color: #00897b; cursor: pointer; font-size: 1rem; padding: 0 0 1px; line-height: 1; }
+        .chip { display: inline-flex; align-items: center; gap: 4px; background: var(--ih-nav-active); color: var(--tsi-primary); font-size: 0.72rem; font-weight: 700; padding: 3px 8px; border-radius: 9999px; }
+        .chip-remove { background: none; border: none; color: var(--tsi-primary); cursor: pointer; font-size: 1rem; padding: 0 0 1px; line-height: 1; }
         .chip-remove:hover { color: #c62828; }
         .preset-tag { cursor: pointer; display: inline-block; font-size: 0.68rem; font-weight: 700; padding: 2px 9px; border-radius: 9999px; background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; transition: all 0.15s; }
-        .preset-tag:hover { background: #e0f2f1; color: #006A67; border-color: #99d6d3; }
+        .preset-tag:hover { background: var(--ih-nav-active); color: var(--tsi-primary); border-color: var(--ih-primary-tint); }
         .struct-card { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; padding: 8px 12px; margin-bottom: 6px; }
-        .sub-form { background: #f0faf9; border: 1px dashed #a7d8d6; border-radius: 6px; padding: 12px; margin-top: 8px; }
-        .sub-btn-add { font-size: 0.75rem; font-weight: 700; color: var(--tsi-primary); border: 1px solid #99d6d3; background: white; padding: 4px 12px; border-radius: 6px; cursor: pointer; }
+        .sub-form { background: var(--background); border: 1px dashed var(--ih-primary-tint); border-radius: 6px; padding: 12px; margin-top: 8px; }
+        .sub-btn-add { font-size: 0.75rem; font-weight: 700; color: var(--tsi-primary); border: 1px solid var(--ih-primary-tint); background: white; padding: 4px 12px; border-radius: 6px; cursor: pointer; }
         .sub-btn-confirm { font-size: 0.75rem; font-weight: 700; color: white; background: var(--tsi-primary); border: none; padding: 5px 14px; border-radius: 6px; cursor: pointer; }
         .sub-btn-cancel  { font-size: 0.75rem; font-weight: 600; color: #64748b; background: #e2e8f0; border: none; padding: 5px 12px; border-radius: 6px; cursor: pointer; }
     </style>
@@ -212,9 +211,7 @@
 <!-- Sidebar Navigation -->
 <div id="sidebar" class="sidebar lg:relative flex flex-col justify-between">
     <div>
-        <div class="px-5 pb-6 border-b border-gray-200 lg:block hidden">
-            <span class="text-xl font-bold primary-text">TSI DPDP CMS</span>
-        </div>
+        <div class="brand-strip hidden lg:block"><img class="brand-logo" src="../../assets/intelehealth-logo.png" alt="Intelehealth"><span class="brand-name">TSI DPDP CMS</span></div>
         <nav class="flex flex-col space-y-1 mt-4 px-3">
             <a href="dashboard.html" class="nav-link">Dashboard</a>
             <a href="policies.html" class="nav-link active">Policies</a>

@@ -854,7 +854,7 @@
                 text: JSON.stringify(generatePCAArtifact()),
                 width: 80,
                 height: 80,
-                colorDark: '#006A67',
+                colorDark: '#321a94',
                 colorLight: '#ffffff',
                 correctLevel: correctLevel
             });

@@ -7,17 +7,18 @@
     <title>TSI DPDP CMS - Console Login</title>
     <!-- Load Tailwind CSS -->
     <script src="vendor/tailwindcss-3.4.16.js"></script>
+    <script src="theme.js"></script>
+    <link rel="stylesheet" href="theme.css">
+    <link rel="icon" href="assets/favicon.png">
     <style>
         :root {
-            --tsi-primary: #006A67; /* Primary Dark Teal Color */
-            --background: #f4fbf9; /* Light, clean background */
             --border: 20 5.9% 90%;
             --radius: 0.5rem;
         }
 
         body {
             background-color: var(--background);
-            font-family: ui-sans-serif, system-ui, sans-serif;
+            
             display: flex;
             justify-content: center;
             align-items: center;
@@ -83,7 +84,7 @@
 
     <!-- Header / Logo Area -->
     <div class="text-center mb-8">
-        <span class="text-3xl font-black primary-text tracking-tight uppercase">TSI DPDP CMS</span>
+        <div class="brand-strip brand-strip-center brand-banner"><img class="brand-logo" src="assets/intelehealth-logo.png" alt="Intelehealth"><span class="brand-name">TSI DPDP CMS</span></div>
         <p class="text-[10px] text-slate-400 mt-1 font-bold uppercase tracking-[0.2em]">Consent Management System</p>
         <h1 class="text-lg font-bold mt-4 text-gray-700">Administrator / DPO Login</h1>
     </div>

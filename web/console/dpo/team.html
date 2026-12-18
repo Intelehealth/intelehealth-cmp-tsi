@@ -7,17 +7,17 @@
     <title>TSI DPDP CMS - Team</title>
     <!-- Load Tailwind CSS -->
     <script src="../../vendor/tailwindcss-3.4.16.js"></script>
+    <script src="../../theme.js"></script>
+    <link rel="stylesheet" href="../../theme.css">
+    <link rel="icon" href="../../assets/favicon.png">
     <style>
         :root {
-            --tsi-primary: #006A67;
-            --background: #f4fbf9;
             --card-bg: #FFFFFF;
             --radius: 0.5rem;
         }
 
         body {
             background-color: var(--background);
-            font-family: ui-sans-serif, system-ui, sans-serif;
             margin: 0;
             padding: 0;
             min-height: 100vh;
@@ -58,7 +58,7 @@
         }
 
         .nav-link:hover, .nav-link.active {
-            background-color: #e5f5f4;
+            background-color: var(--ih-nav-active);
             color: var(--tsi-primary);
             font-weight: 600;
         }
@@ -94,7 +94,7 @@
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
         </svg>
     </button>
-    <span class="font-bold primary-text">TSI DPDP CMS</span>
+    <span class="flex items-center gap-2"><img class="brand-logo brand-logo-sm brand-chip" src="../../assets/intelehealth-logo.png" alt="Intelehealth"><span class="font-bold primary-text">TSI DPDP CMS</span></span>
     <div class="w-6"></div>
 </div>
 
@@ -103,9 +103,7 @@
 <!-- Sidebar Navigation -->
 <div id="sidebar" class="sidebar flex flex-col justify-between">
     <div>
-        <div class="px-5 pb-6 border-b border-gray-200 hidden lg:block">
-            <span class="text-xl font-bold primary-text">TSI DPDP CMS</span>
-        </div>
+        <div class="brand-strip hidden lg:block"><img class="brand-logo" src="../../assets/intelehealth-logo.png" alt="Intelehealth"><span class="brand-name">TSI DPDP CMS</span></div>
         <nav class="flex flex-col space-y-1 mt-4 px-3">
             <a href="dashboard.html" class="nav-link">Dashboard</a>
             <a href="policies.html" class="nav-link">Policies</a>
@@ -172,7 +170,7 @@
             <div><label class="block text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1">Initial Password</label><input type="password" id="user-password" name="password" placeholder="Min 12 chars" class="w-full p-2 border rounded-lg text-sm"></div>
             <div class="flex justify-end gap-3 mt-6">
                 <button type="button" data-action="closeModals" class="px-4 py-2 text-sm font-bold text-gray-500">Cancel</button>
-                <button type="submit" class="bg-[#006A67] text-white px-6 py-2 rounded-lg text-sm font-bold shadow-lg">Save Operator</button>
+                <button type="submit" class="bg-[#321a94] text-white px-6 py-2 rounded-lg text-sm font-bold shadow-lg">Save Operator</button>
             </div>
         </form>
     </div>
@@ -193,7 +191,7 @@
             Warning: Generating a new key invalidates any existing recovery phrase.
         </div>
 
-        <button data-action="closeModals" class="w-full py-3 bg-[#006A67] text-white rounded-xl font-bold uppercase tracking-widest text-xs shadow-lg">Key Shared Successfully</button>
+        <button data-action="closeModals" class="w-full py-3 bg-[#321a94] text-white rounded-xl font-bold uppercase tracking-widest text-xs shadow-lg">Key Shared Successfully</button>
     </div>
 </div>
 
