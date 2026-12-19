@@ -32,7 +32,8 @@ const config: Config = {
   projectName: "intelehealth-cmp-tsi",
   trailingSlash: false,
   onBrokenLinks: "throw",
-  markdown: { hooks: { onBrokenMarkdownLinks: "throw" } },
+  // Diagrams in the guides (architecture.md) are Mermaid code blocks.
+  markdown: { mermaid: true, hooks: { onBrokenMarkdownLinks: "throw" } },
   i18n: { defaultLocale: "en", locales: ["en"] },
 
   presets: [
@@ -71,7 +72,7 @@ const config: Config = {
       },
     ],
   ],
-  themes: ["docusaurus-theme-openapi-docs"],
+  themes: ["docusaurus-theme-openapi-docs", "@docusaurus/theme-mermaid"],
 
   themeConfig: {
     colorMode: { defaultMode: "light", respectPrefersColorScheme: true },

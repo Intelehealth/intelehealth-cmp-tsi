@@ -32,7 +32,7 @@ const sidebars: SidebarsConfig = {
       type: "category",
       label: "Core concepts",
       collapsed: false,
-      items: ["authentication", "tenancy", "errors"],
+      items: ["architecture", "authentication", "tenancy", "errors"],
     },
     ...modules
       .filter((module) => GUIDES_BY_MODULE[module.name])
