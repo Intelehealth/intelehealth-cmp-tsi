@@ -63,7 +63,13 @@
         } catch (e) {
             // Form server unreachable: the form's own login screen will say so.
         }
-        if (tab && !tab.closed) tab.location = RIGHTS_FORM_URL;
+        if (tab && !tab.closed) {
+            // A tab opened by script starts with a copy of this tab's sessionStorage,
+            // login token included, and logout here would not reach that copy. The
+            // form does not need it: its own session is the cookie set above.
+            try { tab.sessionStorage.clear(); tab.opener = null; } catch (e) { /* already navigated away */ }
+            tab.location = RIGHTS_FORM_URL;
+        }
         else window.location.href = RIGHTS_FORM_URL;
     }
 

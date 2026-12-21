@@ -644,8 +644,9 @@ async def categorized_api_func(request: Request, category: str, service: str, fu
 
 # Pages and their scripts are deployed together with the API they call. With no
 # Cache-Control a browser keeps a script for hours on its own heuristic, and an
-# old page then talks to a new server. no-cache = keep the copy, but ask first
-# (the ETag makes that a cheap 304).
+# old page then talks to a new server. no-cache = keep the copy, but ask first.
+# The server answers every such check with the full file (FileResponse does not
+# answer If-None-Match with a 304), which these small files can afford.
 _REVALIDATE = {"Cache-Control": "no-cache"}
 
 

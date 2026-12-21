@@ -86,3 +86,13 @@ def test_dashboard_never_puts_the_token_in_an_address():
     text = DASHBOARD_JS.read_text(encoding="utf-8")
     for bad in ("?token=", "&token=", "#token="):
         assert bad not in text
+
+
+def test_the_form_tab_does_not_inherit_the_login_token():
+    # A tab opened by script starts with a copy of this tab's sessionStorage, which
+    # holds the login token; logout clears only the dashboard's own copy.
+    text = DASHBOARD_JS.read_text(encoding="utf-8")
+    body = text[text.index("async function openRightsForm()") : text.index("function handleLogout()")]
+    assert "tab.sessionStorage.clear()" in body
+    assert body.index("tab.sessionStorage.clear()") < body.index("tab.location")
+    assert "tab.opener = null" in body
