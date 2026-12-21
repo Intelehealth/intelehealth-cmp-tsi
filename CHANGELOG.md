@@ -4,6 +4,17 @@ All notable changes in this branch are documented here for reviewers and operato
 
 ## [Unreleased] — P1/P2 Python port (branch `p1_changes`)
 
+### Changed (the rights portal can send its email login code through the OTP API)
+
+- **Email OTP** When `OTP_API_BASE` and `OTP_API_KEY` are set, `request_principal_otp` and `principal_login` send and check the code of every organisation in `EMAIL_OTP` mode through the OTP API (`POST /otp/send`, `POST /otp/verify`) instead of the OTP-category webhook. The CMP stores no code on this path. With either setting empty nothing changes; `SMS_OTP` and `DUMMY_OTP` are untouched.
+- **Request id** `request_principal_otp` returns `otp_request_id` on this path and `principal_login` takes it as a new optional field. A code that the OTP API verified for a different email than the one logging in is refused.
+- **Messages** The OTP API's reasons reach the page: wrong code with attempts left (401), code no longer valid (401), too many wrong attempts or too many requests (429), not a valid email (400), mail could not be sent (503). An unreachable or misconfigured OTP API is a 503 and is never counted as a wrong code.
+- **Login token** A principal's token has a new claim `login_method` (`EMAIL_OTP`, `SMS_OTP` or `DUMMY_OTP`): the mode the login was checked under.
+- **Login page** `web/rights/index.js` sends the request id back with the code, and shows why a send was refused. Before, a refused send still read "OTP sent".
+- **Settings** `OTP_API_BASE`, `OTP_API_KEY`, `OTP_API_TIMEOUT_SECONDS` (default 20). The address must be public and its host in `OUTBOUND_ALLOWED_HOSTS`; the outbound guard refuses `127.0.0.1` and private addresses.
+- **Tests** `python_port/tests/test_rights_email_otp.py`.
+- **Upgrade** No database change. Set the two settings and restart the server to turn it on.
+
 ### Changed (the web app carries the Intelehealth colours, font and logo)
 
 - **Theme** Every page under `web/` (login, admin and DPO console, setup, rights portal, tour) now uses the intelehealth.org palette (indigo `#321a94`, lavender background `#f7f6ff`, navy `#2a2750`) in place of the teal one, the Quattrocento Sans font, and the Intelehealth logo and favicon. Page structure and behaviour are unchanged.
@@ -133,7 +144,7 @@ Behaviour changes operators must know:
 
 **Tooling**
 
-- Unit tests under `python_port/tests/` (842 tests: P1/P2 helpers, SSRF, TOTP, roles, retention, a regression test per open defect in `test_defect_fixes.py`, BRD traceability rules in `test_brd_traceability.py`, the workbook v4 defects in `test_review_v4_fixes.py`, the workbook v5 defects in `test_review_v5_fixes.py`, the security-gap fixes in `test_security_gaps.py`, the workbook v10 findings in `test_p12_remediation.py`, the workbook v11 findings in `test_p13_remediation.py`, the revision-17 findings in `test_p16_remediation.py`, the CMP API test run e01db1 findings in `test_cmp_run_fixes.py`, the P17 security review findings in `test_p17_remediation.py`, the automated pen-test findings in `test_pentest_findings.py`, the bugs found re-verifying the BRD sheet in `test_brd_v5_bugs.py`, and DB-backed regressions in `test_integration_db.py` that run against a real Postgres and skip without one).
+- Unit tests under `python_port/tests/` (877 tests: P1/P2 helpers, SSRF, TOTP, roles, retention, a regression test per open defect in `test_defect_fixes.py`, BRD traceability rules in `test_brd_traceability.py`, the workbook v4 defects in `test_review_v4_fixes.py`, the workbook v5 defects in `test_review_v5_fixes.py`, the security-gap fixes in `test_security_gaps.py`, the workbook v10 findings in `test_p12_remediation.py`, the workbook v11 findings in `test_p13_remediation.py`, the revision-17 findings in `test_p16_remediation.py`, the CMP API test run e01db1 findings in `test_cmp_run_fixes.py`, the P17 security review findings in `test_p17_remediation.py`, the automated pen-test findings in `test_pentest_findings.py`, the bugs found re-verifying the BRD sheet in `test_brd_v5_bugs.py`, the rights portal email OTP in `test_rights_email_otp.py`, and DB-backed regressions in `test_integration_db.py` that run against a real Postgres and skip without one).
 - GitHub Actions: Ruff lint, compile/import smoke test, pytest, Docker build (see `.github/workflows/main.yml`).
 - Local deployment scripts in `scripts/local/` (preflight, init-env, deploy, migrate, bootstrap-admin, smoke-test, manage), in PowerShell (`.ps1`) and bash (`.sh`, for Linux, macOS, Git Bash and WSL), and the plan in `docs/LOCAL_DEPLOYMENT.md`.
 - `docker-compose.yml`: the exports volume and `TSI_EXPORT_PATH` are fixed at `/var/lib/tsi/exports/` inside the containers. A relative `TSI_EXPORT_PATH` in `.env` (meant for native runs) used to break `docker compose up`. The app and worker now also load `.env` via `env_file`, so optional settings (DigiLocker, SSO, attachment limit, DUMMY_OTP opt-in) reach the containers.
