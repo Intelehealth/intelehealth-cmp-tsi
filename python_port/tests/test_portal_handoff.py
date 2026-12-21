@@ -1,5 +1,7 @@
 """Handoff from the privacy dashboard to the rights request form: whose token is this?"""
 
+from pathlib import Path
+
 import pytest
 from dpdpcms_py import main
 from dpdpcms_py.kernel import security
@@ -67,3 +69,20 @@ def test_no_credential_is_refused(monkeypatch):
 def test_the_function_is_on_the_client_allow_list_as_a_read():
     assert "get_principal_identity" in main.CLIENT_ALLOWED_FUNCS
     assert main.CLIENT_FUNC_SCOPES["get_principal_identity"] == "READ"
+
+
+# ---- the dashboard hands its token over ------------------------------------------------------
+
+DASHBOARD_JS = Path(__file__).resolve().parents[2] / "web" / "rights" / "dashboard.js"
+
+
+def test_dashboard_hands_the_token_over_in_a_request_body():
+    text = DASHBOARD_JS.read_text(encoding="utf-8")
+    assert "/dprfrm/api/session/portal" in text
+    assert "JSON.stringify({ token: SESSION.token })" in text
+
+
+def test_dashboard_never_puts_the_token_in_an_address():
+    text = DASHBOARD_JS.read_text(encoding="utf-8")
+    for bad in ("?token=", "&token=", "#token="):
+        assert bad not in text

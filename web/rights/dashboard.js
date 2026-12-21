@@ -23,6 +23,7 @@
         downloadHistory: (el) => downloadHistory(el.getAttribute('data-format')),
         checkConsent: () => checkConsent(),
         toggleGrievanceForm: () => toggleGrievanceForm(),
+        openRightsForm: () => openRightsForm(),
         submitGrievance: () => submitGrievance(),
     };
     const tabContent = document.getElementById('tab-content');
@@ -41,7 +42,38 @@
     // ── Session bootstrap ───────────────────────────────────────────────
     let SESSION = null;
 
+    // The rights request form is a separate application on this host with its own
+    // email OTP. Its server takes this dashboard's login token, asks the CMP whose
+    // it is, and skips its OTP when the login here was proven by an emailed code.
+    const RIGHTS_FORM_URL = '/dprfrm';
+
+    async function openRightsForm() {
+        // Open the tab on the click itself: after the await below a browser would
+        // treat it as a pop-up and block it.
+        const tab = window.open('about:blank', '_blank');
+        try {
+            // The token goes in the request body, never in an address. The answer is
+            // not read: verified or not, the form opens and decides what to show.
+            await fetch('/dprfrm/api/session/portal', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                credentials: 'same-origin',
+                body: JSON.stringify({ token: SESSION.token })
+            });
+        } catch (e) {
+            // Form server unreachable: the form's own login screen will say so.
+        }
+        if (tab && !tab.closed) tab.location = RIGHTS_FORM_URL;
+        else window.location.href = RIGHTS_FORM_URL;
+    }
+
     function handleLogout() {
+        // The rights request form keeps its own session (see openRightsForm); end it
+        // too, so a form tab does not stay usable after logout on a shared computer.
+        // Not awaited: logout must finish even when the form's server is down.
+        try {
+            fetch('/dprfrm/api/otp/session', { method: 'DELETE', credentials: 'same-origin', keepalive: true }).catch(() => {});
+        } catch (e) { /* fetch unavailable: nothing to end */ }
         clearSession();
         window.location.href = 'index.html';
     }
@@ -735,7 +767,10 @@
                     <h2 style="margin:0;font-size:1rem;font-weight:700;color:#1e293b;">Requests & Grievances</h2>
                     <p style="margin:4px 0 0;font-size:0.8rem;color:#64748b;">Your formal data rights requests and compliance inquiries.</p>
                 </div>
-                <button class="btn-primary" data-tab-action="toggleGrievanceForm" id="new-grievance-btn">+ New Request</button>
+                <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end;">
+                    <button data-tab-action="openRightsForm" id="open-rights-form-btn" style="background:white;border:1px solid #cbd5e1;border-radius:8px;font-weight:600;font-size:0.875rem;cursor:pointer;padding:10px 16px;color:var(--tsi-primary);">Open rights request form</button>
+                    <button class="btn-primary" data-tab-action="toggleGrievanceForm" id="new-grievance-btn">+ New Request</button>
+                </div>
             </div>
             <div id="grievance-form-container" style="display:none;">
                 <div class="grievance-form">
