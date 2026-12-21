@@ -175,3 +175,13 @@ def test_db_only_the_principals_own_open_requests_come_back(tx):
     assert other["request_ref"] not in refs
     assert all(set(r) == SHOWN for r in rows)
     assert {r["right_name"] for r in rows} == {"Right to Access Information", "Right to PD Erasure"}
+
+
+def test_the_dashboard_header_names_the_organisation_once_beside_the_logo():
+    # The logo already carries the name; the brand-name text (rewritten to
+    # BRAND_NAME by the server) said it again, right before the organisation's name.
+    html = (DASHBOARD_JS.parent / "dashboard.html").read_text(encoding="utf-8")
+    header = html[html.index('class="header-inner"') : html.index('data-action="handleLogout"')]
+    assert "TSI DPDP CMS" not in header
+    assert 'id="header-fiduciary"' in header and 'id="header-user"' in header
+    assert "intelehealth-logo.png" in header
