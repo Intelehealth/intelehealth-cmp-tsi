@@ -49,6 +49,8 @@ CLIENT_ALLOWED_FUNCS = {
     "list_consent_history",
     "list_user_grievances",
     "get_consent_record_details",
+    # The rights request form asks whose principal token it was handed
+    "get_principal_identity",
     "withdraw_consent",
     "erasure_request",
     "list_purge_requests",
@@ -93,6 +95,7 @@ CLIENT_FUNC_SCOPES = {
     "validate_consent": "READ",
     "get_grievance": "READ",
     "list_user_grievances": "READ",
+    "get_principal_identity": "READ",
     "get_policy": "READ",
     "get_active_policy": "READ",
     "list_notifications": "READ",
@@ -527,6 +530,7 @@ def _authenticate(ctx: RequestContext) -> None:
             ctx.fiduciary_id = str(principal_claims.get("fid"))
             ctx.principal_user_id = str(principal_claims.get("sub"))
             ctx.auth_via_principal_jwt = True
+            ctx.principal_login_method = str(principal_claims.get("login_method") or "") or None
             ctx.session_id = str(principal_claims.get("jti") or "") or None
             if ctx.payload.get("user_id") and not same_principal(ctx.payload["user_id"], ctx.principal_user_id):
                 raise ApiError(

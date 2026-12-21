@@ -14280,6 +14280,140 @@
         "x-required-permission": "policy:write"
       }
     },
+    "/api/v1/admin/principal/get_principal_identity": {
+      "get": {
+        "description": "Whose principal token is this, and how was that login verified?\n\nAsked by the rights request form's server when the privacy dashboard hands\na logged-in principal over, so the form can decide whether its own email\nOTP may be skipped. Only the token's own bearer gets an answer: an API key\ncould name any user_id, which would make this a lookup, not a proof.\n\nRequires permission principal:read.",
+        "operationId": "admin_principal_get_principal_identity_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "user_id",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "405": {
+            "$ref": "#/components/responses/Error405"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "security": [
+          {
+            "operatorBearer": []
+          }
+        ],
+        "summary": "get_principal_identity",
+        "tags": [
+          "principal"
+        ],
+        "x-module": "user_dashboard",
+        "x-required-permission": "principal:read"
+      },
+      "post": {
+        "description": "Whose principal token is this, and how was that login verified?\n\nAsked by the rights request form's server when the privacy dashboard hands\na logged-in principal over, so the form can decide whether its own email\nOTP may be skipped. Only the token's own bearer gets an answer: an API key\ncould name any user_id, which would make this a lookup, not a proof.\n\nRequires permission principal:read.",
+        "operationId": "admin_principal_get_principal_identity",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "_func": {
+                    "type": "string"
+                  },
+                  "user_id": {
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "405": {
+            "$ref": "#/components/responses/Error405"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "security": [
+          {
+            "operatorBearer": []
+          }
+        ],
+        "summary": "get_principal_identity",
+        "tags": [
+          "principal"
+        ],
+        "x-module": "user_dashboard",
+        "x-required-permission": "principal:read"
+      }
+    },
     "/api/v1/admin/principal/list_active_fiduciaries": {
       "get": {
         "description": "Requires permission principal:read.",
@@ -22458,6 +22592,148 @@
         ],
         "x-module": "consent_lifecycle",
         "x-required-scope": "WRITE"
+      }
+    },
+    "/api/v1/client/principal/get_principal_identity": {
+      "get": {
+        "description": "Whose principal token is this, and how was that login verified?\n\nAsked by the rights request form's server when the privacy dashboard hands\na logged-in principal over, so the form can decide whether its own email\nOTP may be skipped. Only the token's own bearer gets an answer: an API key\ncould name any user_id, which would make this a lookup, not a proof.\n\nRequires API key scope READ.",
+        "operationId": "client_principal_get_principal_identity_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "user_id",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "405": {
+            "$ref": "#/components/responses/Error405"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "security": [
+          {
+            "apiKey": [],
+            "apiSecret": []
+          },
+          {
+            "principalBearer": []
+          }
+        ],
+        "summary": "get_principal_identity",
+        "tags": [
+          "principal"
+        ],
+        "x-module": "user_dashboard",
+        "x-required-scope": "READ"
+      },
+      "post": {
+        "description": "Whose principal token is this, and how was that login verified?\n\nAsked by the rights request form's server when the privacy dashboard hands\na logged-in principal over, so the form can decide whether its own email\nOTP may be skipped. Only the token's own bearer gets an answer: an API key\ncould name any user_id, which would make this a lookup, not a proof.\n\nRequires API key scope READ.",
+        "operationId": "client_principal_get_principal_identity",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "_func": {
+                    "type": "string"
+                  },
+                  "user_id": {
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "405": {
+            "$ref": "#/components/responses/Error405"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "security": [
+          {
+            "apiKey": [],
+            "apiSecret": []
+          },
+          {
+            "principalBearer": []
+          }
+        ],
+        "summary": "get_principal_identity",
+        "tags": [
+          "principal"
+        ],
+        "x-module": "user_dashboard",
+        "x-required-scope": "READ"
       }
     },
     "/api/v1/client/rights/create_nomination": {

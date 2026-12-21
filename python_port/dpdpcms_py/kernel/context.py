@@ -17,6 +17,9 @@ class RequestContext:
     auth_token: dict[str, Any] | None = None
     fiduciary_id: str | None = None
     principal_user_id: str | None = None
+    # How the principal's login was verified (the token's login_method claim):
+    # EMAIL_OTP, MOBILE_OTP or DUMMY_OTP; None for a token minted without one.
+    principal_login_method: str | None = None
     permissions: set[str] = field(default_factory=set)
     auth_via_principal_jwt: bool = False
     # Set for admin-category calls once the bearer token is matched to an ACTIVE

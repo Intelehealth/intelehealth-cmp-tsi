@@ -172,6 +172,21 @@ class PrincipalService(Service):
             "sync_token": token,
         }
 
+    def get_principal_identity(self, ctx: RequestContext) -> dict:
+        """Whose principal token is this, and how was that login verified?
+
+        Asked by the rights request form's server when the privacy dashboard hands
+        a logged-in principal over, so the form can decide whether its own email
+        OTP may be skipped. Only the token's own bearer gets an answer: an API key
+        could name any user_id, which would make this a lookup, not a proof."""
+        if not ctx.auth_via_principal_jwt:
+            raise ApiError(403, "Forbidden", "This function answers a principal's own token only.")
+        return {
+            "user_id": ctx.principal_user_id,
+            "fiduciary_id": ctx.fiduciary_id,
+            "login_method": ctx.principal_login_method or "UNKNOWN",
+        }
+
     def _verify_with_otp_api(self, ctx: RequestContext, fid: str, user_id: str, supplied: str) -> None:
         """Check the code with the OTP API; returns only when it proves `user_id`.
 

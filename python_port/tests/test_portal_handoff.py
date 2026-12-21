@@ -1,0 +1,69 @@
+"""Handoff from the privacy dashboard to the rights request form: whose token is this?"""
+
+import pytest
+from dpdpcms_py import main
+from dpdpcms_py.kernel import security
+from dpdpcms_py.kernel.errors import ApiError
+from dpdpcms_py.modules.user_dashboard.session import PrincipalService
+from tests.test_defect_fixes import FID, _ctx
+
+USER = "asha@example.com"
+
+
+def _identity_ctx(token=None, **payload):
+    headers = {"Authorization": f"Bearer {token}"} if token else {}
+    return _ctx("client", "principal", "get_principal_identity", payload, headers=headers)
+
+
+def _ask(token, **payload):
+    ctx = _identity_ctx(token, **payload)
+    main._authenticate(ctx)
+    return PrincipalService().get_principal_identity(ctx)
+
+
+@pytest.mark.parametrize("method", ["EMAIL_OTP", "MOBILE_OTP", "DUMMY_OTP"])
+def test_identity_names_the_principal_and_the_login_method(method):
+    assert _ask(security.principal_token(FID, USER, login_method=method)) == {
+        "user_id": USER,
+        "fiduciary_id": FID,
+        "login_method": method,
+    }
+
+
+def test_token_without_a_method_reads_unknown():
+    assert _ask(security.principal_token(FID, USER))["login_method"] == "UNKNOWN"
+
+
+def test_identity_is_the_tokens_own_not_the_bodys():
+    with pytest.raises(ApiError) as err:
+        _ask(security.principal_token(FID, USER, login_method="EMAIL_OTP"), user_id="mallory@example.com")
+    assert err.value.status == 403
+
+
+def test_an_api_key_is_refused(monkeypatch):
+    monkeypatch.setattr(main, "api_key_valid", lambda key, secret: (True, FID, {"READ"}, None))
+    ctx = _identity_ctx(None, user_id=USER)
+    main._authenticate(ctx)
+    with pytest.raises(ApiError) as err:
+        PrincipalService().get_principal_identity(ctx)
+    assert (err.value.status, err.value.message) == (403, "This function answers a principal's own token only.")
+
+
+def test_an_operator_token_is_refused(monkeypatch):
+    monkeypatch.setattr(main, "api_key_valid", lambda key, secret: (False, None, set(), None))
+    ctx = _identity_ctx(security.token("dpo@example.com", "DPO", "DPO"))
+    with pytest.raises(ApiError) as err:
+        main._authenticate(ctx)
+    assert err.value.status == 401
+
+
+def test_no_credential_is_refused(monkeypatch):
+    monkeypatch.setattr(main, "api_key_valid", lambda key, secret: (False, None, set(), None))
+    with pytest.raises(ApiError) as err:
+        main._authenticate(_identity_ctx(None))
+    assert err.value.status == 401
+
+
+def test_the_function_is_on_the_client_allow_list_as_a_read():
+    assert "get_principal_identity" in main.CLIENT_ALLOWED_FUNCS
+    assert main.CLIENT_FUNC_SCOPES["get_principal_identity"] == "READ"

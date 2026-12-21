@@ -2,12 +2,12 @@
 
 Generated from the code by `python -m dpdpcms_py.openapi_gen`; do not edit by hand.
 
-40 functions, grouped by BRD module and then by service. Call a function as `POST /api/v1/{category}/{service}/{function}` with a JSON body holding the parameters shown. A parameter marked `?` is optional. "also GET" means the function is a read and may be called with GET, its parameters in the query string. Parameter rules (lengths, patterns, long lists of allowed values) are in the OpenAPI file beside this one.
+41 functions, grouped by BRD module and then by service. Call a function as `POST /api/v1/{category}/{service}/{function}` with a JSON body holding the parameters shown. A parameter marked `?` is optional. "also GET" means the function is a read and may be called with GET, its parameters in the query string. Parameter rules (lengths, patterns, long lists of allowed values) are in the OpenAPI file beside this one.
 
 ## Contents
 
 - Consent Management Lifecycle: 19 functions (compliance, consent, policy, wallet)
-- User Dashboard: 9 functions (principal, rights)
+- User Dashboard: 10 functions (principal, rights)
 - Consent Notifications: 5 functions (alerts, notification)
 - Grievance Redressal Mechanism: 7 functions (grievance)
 
@@ -55,6 +55,10 @@ Generated from the code by `python -m dpdpcms_py.openapi_gen`; do not edit by ha
 ## User Dashboard
 
 ### principal
+
+#### client: `/api/v1/client/principal/{function}`
+
+- `get_principal_identity(user_id?: string)` — API key or principal token, scope `READ`; also GET. Whose principal token is this, and how was that login verified?
 
 #### public: `/api/v1/public/principal/{function}`
 

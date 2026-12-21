@@ -2,12 +2,12 @@
 
 Generated from the code by `python -m dpdpcms_py.openapi_gen`; do not edit by hand.
 
-194 functions, grouped by BRD module and then by service. Call a function as `POST /api/v1/{category}/{service}/{function}` with a JSON body holding the parameters shown. A parameter marked `?` is optional. "also GET" means the function is a read and may be called with GET, its parameters in the query string. Parameter rules (lengths, patterns, long lists of allowed values) are in the OpenAPI file beside this one.
+196 functions, grouped by BRD module and then by service. Call a function as `POST /api/v1/{category}/{service}/{function}` with a JSON body holding the parameters shown. A parameter marked `?` is optional. "also GET" means the function is a read and may be called with GET, its parameters in the query string. Parameter rules (lengths, patterns, long lists of allowed values) are in the OpenAPI file beside this one.
 
 ## Contents
 
 - Consent Management Lifecycle: 52 functions (compliance, consent, policy, purpose, wallet)
-- User Dashboard: 19 functions (principal, rights)
+- User Dashboard: 21 functions (principal, rights)
 - Consent Notifications: 19 functions (alerts, notification)
 - Grievance Redressal Mechanism: 24 functions (grievance)
 - System Administration: 49 functions (admindash, apikey, app, fiduciary, operator, pii, retention, role, setup)
@@ -109,6 +109,10 @@ Generated from the code by `python -m dpdpcms_py.openapi_gen`; do not edit by ha
 
 ### principal
 
+#### client: `/api/v1/client/principal/{function}`
+
+- `get_principal_identity(user_id?: string)` — API key or principal token, scope `READ`; also GET. Whose principal token is this, and how was that login verified?
+
 #### public: `/api/v1/public/principal/{function}`
 
 - `list_active_fiduciaries()` — no credential; also GET.
@@ -118,6 +122,7 @@ Generated from the code by `python -m dpdpcms_py.openapi_gen`; do not edit by ha
 
 #### admin: `/api/v1/admin/principal/{function}`
 
+- `get_principal_identity(user_id?: string)` — permission `principal:read`; also GET. Whose principal token is this, and how was that login verified?
 - `list_active_fiduciaries()` — permission `principal:read`; also GET.
 - `list_fiduciary_personas(fiduciary_id: string)` — permission `principal:read`; also GET. Personas a principal can declare pre-login (Customer, Employee, Vendor...).
 - `principal_login(fiduciary_id: string, user_id: string, otp: string, otp_request_id?: string, persona?: string)` — permission `principal:write`.

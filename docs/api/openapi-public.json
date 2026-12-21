@@ -4223,6 +4223,148 @@
         "x-required-scope": "WRITE"
       }
     },
+    "/api/v1/client/principal/get_principal_identity": {
+      "get": {
+        "description": "Whose principal token is this, and how was that login verified?\n\nRequires API key scope READ.",
+        "operationId": "client_principal_get_principal_identity_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "user_id",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "405": {
+            "$ref": "#/components/responses/Error405"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "security": [
+          {
+            "apiKey": [],
+            "apiSecret": []
+          },
+          {
+            "principalBearer": []
+          }
+        ],
+        "summary": "get_principal_identity",
+        "tags": [
+          "principal"
+        ],
+        "x-module": "user_dashboard",
+        "x-required-scope": "READ"
+      },
+      "post": {
+        "description": "Whose principal token is this, and how was that login verified?\n\nRequires API key scope READ.",
+        "operationId": "client_principal_get_principal_identity",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "_func": {
+                    "type": "string"
+                  },
+                  "user_id": {
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "405": {
+            "$ref": "#/components/responses/Error405"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "security": [
+          {
+            "apiKey": [],
+            "apiSecret": []
+          },
+          {
+            "principalBearer": []
+          }
+        ],
+        "summary": "get_principal_identity",
+        "tags": [
+          "principal"
+        ],
+        "x-module": "user_dashboard",
+        "x-required-scope": "READ"
+      }
+    },
     "/api/v1/client/rights/create_nomination": {
       "post": {
         "description": "Requires API key scope WRITE.",
