@@ -96,3 +96,11 @@ def test_the_form_tab_does_not_inherit_the_login_token():
     assert "tab.sessionStorage.clear()" in body
     assert body.index("tab.sessionStorage.clear()") < body.index("tab.location")
     assert "tab.opener = null" in body
+
+
+def test_the_dashboard_offers_the_rights_request_form_and_no_longer_its_own_new_request_button():
+    # Requests are filed through the rights request form; the dashboard's own
+    # "+ New Request" button is hidden so there is one way in.
+    text = DASHBOARD_JS.read_text(encoding="utf-8")
+    assert 'id="new-grievance-btn"' not in text
+    assert 'data-tab-action="openRightsForm"' in text

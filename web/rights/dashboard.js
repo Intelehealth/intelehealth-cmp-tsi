@@ -773,10 +773,10 @@
                     <h2 style="margin:0;font-size:1rem;font-weight:700;color:#1e293b;">Requests & Grievances</h2>
                     <p style="margin:4px 0 0;font-size:0.8rem;color:#64748b;">Your formal data rights requests and compliance inquiries.</p>
                 </div>
-                <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end;">
-                    <button data-tab-action="openRightsForm" id="open-rights-form-btn" style="background:white;border:1px solid #cbd5e1;border-radius:8px;font-weight:600;font-size:0.875rem;cursor:pointer;padding:10px 16px;color:var(--tsi-primary);">Open rights request form</button>
-                    <button class="btn-primary" data-tab-action="toggleGrievanceForm" id="new-grievance-btn">+ New Request</button>
-                </div>
+                <!-- The dashboard's own "+ New Request" button is hidden: requests are filed
+                     through the rights request form. Its form below stays in place, unreachable,
+                     so the button can be brought back without rebuilding it. -->
+                <button class="btn-primary" data-tab-action="openRightsForm" id="open-rights-form-btn">Open rights request form</button>
             </div>
             <div id="grievance-form-container" style="display:none;">
                 <div class="grievance-form">
