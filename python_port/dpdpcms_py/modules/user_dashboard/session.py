@@ -145,7 +145,7 @@ class PrincipalService(Service):
             raise ApiError(401, "Unauthorized", "Invalid OTP or account not found.")
         throttle.record_success(principal_otp.THROTTLE_SUBJECT_SCOPE, principal_otp.subject_key(fid, user_id))
         log_event(user_id, fid, "APP", None, "PRINCIPAL_LOGIN_SUCCESS", {"otp_mode": mode}, source_ip=ctx.source_ip)
-        token = principal_token(fid, user_id)
+        token = principal_token(fid, user_id, login_method=mode)
         # UD-05: the rights portal builds its session from this response
         # (portal.js saveSession). Without the policies the Manage Consent tab
         # read "No active consent policy found" for every principal.

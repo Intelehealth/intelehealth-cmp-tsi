@@ -97,8 +97,14 @@ def bearer_token(headers: dict[str, str]) -> str | None:
     return None
 
 
-def principal_token(fiduciary_id: str, user_id: str) -> str:
-    return token(user_id, user_id, "PRINCIPAL", subject=user_id, extra={"fid": fiduciary_id, "typ": "principal"})
+def principal_token(fiduciary_id: str, user_id: str, login_method: str | None = None) -> str:
+    """A data principal's token. `login_method` is the OTP mode the login was
+    actually checked under (EMAIL_OTP, SMS_OTP, DUMMY_OTP), so a reader can tell
+    a login proven by a delivered code from one made with the evaluation code."""
+    extra = {"fid": fiduciary_id, "typ": "principal"}
+    if login_method is not None:
+        extra["login_method"] = login_method
+    return token(user_id, user_id, "PRINCIPAL", subject=user_id, extra=extra)
 
 
 def pseudonym(value: str | None) -> str:
