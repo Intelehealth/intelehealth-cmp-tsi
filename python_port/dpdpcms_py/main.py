@@ -48,6 +48,8 @@ CLIENT_ALLOWED_FUNCS = {
     "validate_consent",
     "list_consent_history",
     "list_user_grievances",
+    # The privacy dashboard lists the principal's own open rights requests
+    "list_user_dpr_requests",
     "get_consent_record_details",
     # The rights request form asks whose principal token it was handed
     "get_principal_identity",
@@ -95,6 +97,7 @@ CLIENT_FUNC_SCOPES = {
     "validate_consent": "READ",
     "get_grievance": "READ",
     "list_user_grievances": "READ",
+    "list_user_dpr_requests": "READ",
     "get_principal_identity": "READ",
     "get_policy": "READ",
     "get_active_policy": "READ",

@@ -18,7 +18,7 @@ from datetime import UTC, datetime
 from dpdpcms_py.kernel import db, pii
 from dpdpcms_py.kernel.context import RequestContext
 from dpdpcms_py.kernel.errors import ApiError
-from dpdpcms_py.kernel.service import page_limit, require
+from dpdpcms_py.kernel.service import bind_principal_field, page_limit, require
 from dpdpcms_py.modules.administration.api import resolve_fiduciary
 from dpdpcms_py.modules.audit_logging.ledger import log_event
 from dpdpcms_py.modules.grievance.common import ASSIGNABLE_TABLES, RIGHT_TABLES, _notify_grievance_stage
@@ -203,6 +203,37 @@ class DprRequestHandlers:
             f" WHERE d.status <> 'CLOSED' AND {scope}"
             f" ORDER BY CASE d.status {order} ELSE 99 END, d.due_date ASC NULLS LAST, d.request_id LIMIT %s",
             (*scope_params, limit),
+        )
+        out = []
+        for row in db.to_jsonable(rows):
+            row.pop("request_id", None)
+            out.append(row)
+        return out
+
+    def list_user_dpr_requests(self, ctx: RequestContext) -> list[dict]:
+        """One principal's own requests that are not closed, what is due first.
+
+        For the privacy dashboard. A request is the principal's when its verified
+        email is theirs (filed through the request form) or its identifier is
+        (filed from the dashboard or an app, or by someone else on their behalf),
+        letter case ignored. Only the reference, the right, the dates and the
+        status are read: the text, the name and the requester's details may have
+        been written by a third party and are not this caller's to see.
+        """
+        bind_principal_field(ctx, "user_id")
+        user_id = str(require(ctx.payload.get("user_id"), "user_id")).strip()
+        fid = str(require(resolve_fiduciary(ctx), "fiduciary_id"))
+        scope, scope_params = _scope_sql(fid)
+        limit = max(1, min(int(ctx.payload.get("limit") or 100), 200))
+        rows = db.all(
+            "SELECT d.request_id, d.request_ref, d.right_code, r.display_value AS right_name, d.status,"
+            " d.submitted_at, d.due_date, (d.due_date - CURRENT_DATE) AS days_left"
+            " FROM dpr_request d LEFT JOIN dpr_right_type r ON r.code = d.right_code"
+            " WHERE d.status <> 'CLOSED'"
+            " AND (lower(d.verified_email) = lower(%s) OR lower(d.identifier) = lower(%s))"
+            f" AND {scope}"
+            " ORDER BY d.due_date ASC NULLS LAST, d.request_id LIMIT %s",
+            (user_id, user_id, *scope_params, limit),
         )
         out = []
         for row in db.to_jsonable(rows):

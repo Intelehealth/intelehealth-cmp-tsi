@@ -747,7 +747,9 @@
     let showGrievanceForm = false;
 
     async function renderGrievanceTab(area) {
-        const result = await apiCall('/api/v1/client/grievance', 'list_user_grievances', {
+        // The principal's own rights requests that are not closed, from dpr_request:
+        // every right, whether filed here, in an app or through the request form.
+        const result = await apiCall('/api/v1/client/grievance', 'list_user_dpr_requests', {
             user_id: SESSION.userId,
             fiduciary_id: SESSION.fiduciaryId
         });
@@ -757,13 +759,23 @@
     }
 
     function renderGrievanceView(area, list) {
+        const day = (value) => value ? new Date(value).toLocaleDateString() : 'N/A';
+        // days_left counts from today to the due date; negative once the date has passed.
+        const dueNote = (n) => {
+            if (n === null || n === undefined || n === '') return '';
+            const days = Number(n);
+            if (Number.isNaN(days)) return '';
+            if (days < 0) return `<span style="color:#b91c1c;font-weight:700;"> · overdue</span>`;
+            if (days === 0) return `<span style="color:#a16207;font-weight:700;"> · due today</span>`;
+            return `<span style="color:#94a3b8;"> · ${days} day${days === 1 ? '' : 's'} left</span>`;
+        };
         let rows = list.length === 0
-            ? `<tr><td colspan="5" style="text-align:center;padding:40px;color:#94a3b8;font-style:italic;">No requests or grievances submitted yet.</td></tr>`
+            ? `<tr><td colspan="5" style="text-align:center;padding:40px;color:#94a3b8;font-style:italic;">No open requests.</td></tr>`
             : list.map(r => `<tr>
-                <td style="font-family:monospace;font-size:0.75rem;color:#64748b;" title="${esc(r.grievance_id || r.id || '')}">${esc(r.reference_number || r.grievance_id || r.id)}</td>
-                <td style="font-weight:700;font-size:0.8rem;color:#1e293b;">${esc((r.type||'').replace(/_/g,' '))}</td>
-                <td style="color:#64748b;">${esc(r.subject)}</td>
-                <td style="color:#64748b;">${esc(r.due_date ? formatTimestamp(r.due_date).split(',')[0] : 'N/A')}</td>
+                <td style="font-family:monospace;font-size:0.75rem;color:#64748b;">${esc(r.request_ref)}</td>
+                <td style="font-weight:700;font-size:0.8rem;color:#1e293b;">${esc(r.right_name || (r.right_code || '').replace(/_/g, ' '))}</td>
+                <td style="color:#64748b;">${esc(day(r.submitted_at))}</td>
+                <td style="color:#64748b;">${esc(day(r.due_date))}${dueNote(r.days_left)}</td>
                 <td>${getStatusBadge(r.status)}</td>
             </tr>`).join('');
 
@@ -801,9 +813,11 @@
                     <div id="g-error" style="display:none;color:#b91c1c;font-size:0.8rem;margin-top:10px;"></div>
                 </div>
             </div>
+            <h3 style="margin:0 0 4px;font-size:0.875rem;font-weight:700;color:#1e293b;">Open requests</h3>
+            <p style="margin:0 0 12px;font-size:0.75rem;color:#64748b;">Requests made in your name that are not closed yet, whichever way they were filed.</p>
             <div style="overflow-x:auto;">
                 <table class="dash-table">
-                    <thead><tr><th>Reference</th><th>Type</th><th>Subject</th><th>Deadline</th><th>Status</th></tr></thead>
+                    <thead><tr><th>Reference</th><th>Right</th><th>Submitted</th><th>Due</th><th>Status</th></tr></thead>
                     <tbody>${rows}</tbody>
                 </table>
             </div>

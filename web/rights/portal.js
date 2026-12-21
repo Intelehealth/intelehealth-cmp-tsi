@@ -208,6 +208,11 @@ function getStatusBadge(status) {
         'RESOLVED':           'background:#f0fdf4;color:#15803d;border-color:#bbf7d0',
         'IN_PROGRESS':        'background:#fefce8;color:#a16207;border-color:#fde68a',
         'PENDING_DPO_REVIEW': 'background:#fefce8;color:#a16207;border-color:#fde68a',
+        // dpr_request statuses shown in the dashboard's open requests list
+        'NEW':                   'background:#eef2ff;color:#3730a3;border-color:#c7d2fe',
+        'AWAITING_VERIFICATION': 'background:#fefce8;color:#a16207;border-color:#fde68a',
+        'AWAITING_SYSTEM_OWNER': 'background:#fefce8;color:#a16207;border-color:#fde68a',
+        'FORWARDED_TO_PARTNER':  'background:#fefce8;color:#a16207;border-color:#fde68a',
         'WITHDRAWN':            'background:#fef2f2;color:#b91c1c;border-color:#fecaca',
         'CONSENT_WITHDRAWN':    'background:#fef2f2;color:#b91c1c;border-color:#fecaca',
         'PARTIALLY WITHDRAWN':  'background:#fefce8;color:#a16207;border-color:#fde68a',

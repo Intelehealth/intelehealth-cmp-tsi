@@ -2,14 +2,14 @@
 
 Generated from the code by `python -m dpdpcms_py.openapi_gen`; do not edit by hand.
 
-196 functions, grouped by BRD module and then by service. Call a function as `POST /api/v1/{category}/{service}/{function}` with a JSON body holding the parameters shown. A parameter marked `?` is optional. "also GET" means the function is a read and may be called with GET, its parameters in the query string. Parameter rules (lengths, patterns, long lists of allowed values) are in the OpenAPI file beside this one.
+198 functions, grouped by BRD module and then by service. Call a function as `POST /api/v1/{category}/{service}/{function}` with a JSON body holding the parameters shown. A parameter marked `?` is optional. "also GET" means the function is a read and may be called with GET, its parameters in the query string. Parameter rules (lengths, patterns, long lists of allowed values) are in the OpenAPI file beside this one.
 
 ## Contents
 
 - Consent Management Lifecycle: 52 functions (compliance, consent, policy, purpose, wallet)
 - User Dashboard: 21 functions (principal, rights)
 - Consent Notifications: 19 functions (alerts, notification)
-- Grievance Redressal Mechanism: 24 functions (grievance)
+- Grievance Redressal Mechanism: 26 functions (grievance)
 - System Administration: 49 functions (admindash, apikey, app, fiduciary, operator, pii, retention, role, setup)
 - Logging: 8 functions (audit)
 - Extension: Personal data breach handling (DPDP Act s.8(6), Rule 7): 7 functions (breach)
@@ -193,6 +193,7 @@ Generated from the code by `python -m dpdpcms_py.openapi_gen`; do not edit by ha
 - `add_grievance_communication(grievance_id: string, message: string, channel?: string, fiduciary_id?: string, kind?: string, sender?: string)` — API key or principal token, scope `WRITE`. Append a threaded entry (a message, a note, an action taken) to the grievance's action log without changing its status.
 - `get_grievance(fiduciary_id?: string, grievance_id?: string, reference_number?: string)` — API key or principal token, scope `READ`; also GET.
 - `get_grievance_attachment(attachment_id: string, fiduciary_id?: string)` — API key or principal token, scope `READ`; also GET. Read back an attachment, with the same ownership rules as upload.
+- `list_user_dpr_requests(user_id: string, fiduciary_id?: string, limit?: number)` — API key or principal token, scope `READ`; also GET. One principal's own requests that are not closed, what is due first.
 - `list_user_grievances(user_id: string)` — API key or principal token, scope `READ`; also GET.
 - `submit_grievance(user_id: string, type: "DATA_ACCESS_REQUEST" | "CORRECTION_REQUEST" | "ERASURE_REQUEST" | "NOMINATE_REQUEST" | "COMPLAINT_REQUEST" | "WITHDRAWAL_REQUEST", subject: string, description: string, attachments?: any[], channel?: "PORTAL" | "EMAIL" | "PHONE" | "LETTER" | "IN_PERSON" | "OTHER", consent_record_id?: string, fiduciary_id?: string, full_name?: string, language?: string, nominee_id?: string, nominee_relationship?: string, reference_number?: string)` — API key or principal token, scope `WRITE`. Take a rights request in dpr_request; the database files it by right (db/42, db/43).
 - `submit_grievance_feedback(grievance_id: string, rating: integer, comment?: string, fiduciary_id?: string, user_id?: string)` — API key or principal token, scope `WRITE`. The principal rates how their resolved grievance was handled.
@@ -210,6 +211,7 @@ Generated from the code by `python -m dpdpcms_py.openapi_gen`; do not edit by ha
 - `list_grievance_routing(fiduciary_id?: string)` — permission `grievance:read`; also GET. Every category with its department and officer; unrouted categories are reported with the DPO fallback.
 - `list_grievances(limit: number, assigned_dpo_user_id?: string, fiduciary_id?: string, page?: number, search?: string, status?: string, type?: string)` — permission `grievance:read`.
 - `list_open_dpr_requests(fiduciary_id?: string, limit?: number)` — permission `grievance:read`; also GET. Every request that is not closed, ordered by status, then by what is due first.
+- `list_user_dpr_requests(user_id: string, fiduciary_id?: string, limit?: number)` — permission `grievance:read`; also GET. One principal's own requests that are not closed, what is due first.
 - `list_user_grievances(user_id: string)` — permission `grievance:read`; also GET.
 - `set_grievance_routing(grievance_type: string, department?: string, fiduciary_id?: string, operator_id?: string, remove?: boolean)` — permission `operator:write`. Route a complaint category to a department and its officer.
 - `submit_grievance(user_id: string, type: "DATA_ACCESS_REQUEST" | "CORRECTION_REQUEST" | "ERASURE_REQUEST" | "NOMINATE_REQUEST" | "COMPLAINT_REQUEST" | "WITHDRAWAL_REQUEST", subject: string, description: string, attachments?: any[], channel?: "PORTAL" | "EMAIL" | "PHONE" | "LETTER" | "IN_PERSON" | "OTHER", consent_record_id?: string, fiduciary_id?: string, full_name?: string, language?: string, nominee_id?: string, nominee_relationship?: string, reference_number?: string)` — permission `grievance:write`. Take a rights request in dpr_request; the database files it by right (db/42, db/43).
