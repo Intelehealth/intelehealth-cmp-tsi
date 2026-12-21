@@ -59,6 +59,10 @@ def _failure(path: str, status: int | None, data: Any) -> ApiError:
     if code == "RATE_LIMITED":
         return ApiError(429, "Too Many Requests", "Too many code requests. Try again later.")
     if status == 400 and code == "VALIDATION_ERROR":
+        # On send the only field a person typed is the email; on verify it is the
+        # code (wrong length, not digits). Not an attempt upstream, so not a 401.
+        if path == "/otp/verify":
+            return ApiError(400, "Bad Request", "Enter the 6-digit code from the email.")
         return ApiError(400, "Bad Request", "Enter a valid email address.")
     if code == "EMAIL_SEND_FAILED":
         return ApiError(503, "Service Unavailable", "The code could not be sent. Try again later.")

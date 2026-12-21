@@ -107,7 +107,7 @@ def test_verify_returns_the_verified_email(api):
             "Too many wrong attempts. Try again in 30 minutes.",
         ),
         (429, {"error_code": "RATE_LIMITED", "retry_after_sec": 90}, 429, "Too many code requests. Try again later."),
-        (400, {"error_code": "VALIDATION_ERROR"}, 400, "Enter a valid email address."),
+        (400, {"error_code": "VALIDATION_ERROR"}, 400, "Enter the 6-digit code from the email."),
         (503, {"error_code": "EMAIL_SEND_FAILED"}, 503, "The code could not be sent. Try again later."),
         (401, {"detail": "Invalid or missing API key"}, 503, "Login is not available right now."),
         (None, "timed out", 503, "Login is not available right now."),
@@ -121,6 +121,13 @@ def test_verify_maps_every_failure(api, status, body, expected_status, expected_
     with pytest.raises(ApiError) as err:
         otp_api.verify("r-1", "123456", None)
     assert (err.value.status, err.value.message) == (expected_status, expected_message)
+
+
+def test_send_refused_as_invalid_names_the_email(api):
+    api.answer(400, {"error_code": "VALIDATION_ERROR"})
+    with pytest.raises(ApiError) as err:
+        otp_api.send("not-an-email", None)
+    assert (err.value.status, err.value.message) == (400, "Enter a valid email address.")
 
 
 def test_send_without_a_request_id_is_a_503(api):
@@ -206,7 +213,7 @@ def test_not_configured_keeps_the_webhook_path(otp, monkeypatch):  # noqa: F811
     assert _login(store.last_code)["success"] is True
 
 
-@pytest.mark.parametrize("mode", ["DUMMY_OTP", "SMS_OTP"])
+@pytest.mark.parametrize("mode", ["DUMMY_OTP", "MOBILE_OTP"])
 def test_other_modes_never_call_the_otp_api(otp, api, monkeypatch, mode):  # noqa: F811
     store, _ = otp
     store.mode = mode

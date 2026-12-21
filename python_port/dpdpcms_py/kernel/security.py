@@ -99,7 +99,7 @@ def bearer_token(headers: dict[str, str]) -> str | None:
 
 def principal_token(fiduciary_id: str, user_id: str, login_method: str | None = None) -> str:
     """A data principal's token. `login_method` is the OTP mode the login was
-    actually checked under (EMAIL_OTP, SMS_OTP, DUMMY_OTP), so a reader can tell
+    actually checked under (EMAIL_OTP, MOBILE_OTP, DUMMY_OTP), so a reader can tell
     a login proven by a delivered code from one made with the evaluation code."""
     extra = {"fid": fiduciary_id, "typ": "principal"}
     if login_method is not None:

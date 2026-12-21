@@ -75,8 +75,8 @@
             });
             // publicApiCall returns the error body rather than throwing, so a refused
             // send (rate limit, bad address, mail failure) must be read from the answer.
+            // A refused re-send leaves the earlier code valid, so its id is kept.
             if (!res || !res.success) {
-                otpRequestId = null;
                 showError(res && res.message ? res.message : 'Could not send OTP. Please try again.');
                 return;
             }
