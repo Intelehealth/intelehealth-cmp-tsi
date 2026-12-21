@@ -113,14 +113,14 @@ Generated from the code by `python -m dpdpcms_py.openapi_gen`; do not edit by ha
 
 - `list_active_fiduciaries()` — no credential; also GET.
 - `list_fiduciary_personas(fiduciary_id: string)` — no credential; also GET. Personas a principal can declare pre-login (Customer, Employee, Vendor...).
-- `principal_login(fiduciary_id: string, user_id: string, otp: string, persona?: string)` — no credential.
+- `principal_login(fiduciary_id: string, user_id: string, otp: string, otp_request_id?: string, persona?: string)` — no credential.
 - `request_principal_otp(fiduciary_id: string, user_id: string)` — no credential. Issue a one-time login code and send it to the principal out of band.
 
 #### admin: `/api/v1/admin/principal/{function}`
 
 - `list_active_fiduciaries()` — permission `principal:read`; also GET.
 - `list_fiduciary_personas(fiduciary_id: string)` — permission `principal:read`; also GET. Personas a principal can declare pre-login (Customer, Employee, Vendor...).
-- `principal_login(fiduciary_id: string, user_id: string, otp: string, persona?: string)` — permission `principal:write`.
+- `principal_login(fiduciary_id: string, user_id: string, otp: string, otp_request_id?: string, persona?: string)` — permission `principal:write`.
 - `request_principal_otp(fiduciary_id: string, user_id: string)` — permission `principal:write`. Issue a one-time login code and send it to the principal out of band.
 
 ### rights

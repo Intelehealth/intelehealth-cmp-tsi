@@ -14556,6 +14556,9 @@
                   "otp": {
                     "type": "string"
                   },
+                  "otp_request_id": {
+                    "type": "string"
+                  },
                   "persona": {
                     "type": "string"
                   },
@@ -23555,6 +23558,9 @@
                     "type": "string"
                   },
                   "otp": {
+                    "type": "string"
+                  },
+                  "otp_request_id": {
                     "type": "string"
                   },
                   "persona": {

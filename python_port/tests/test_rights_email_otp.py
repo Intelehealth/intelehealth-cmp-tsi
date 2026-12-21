@@ -6,8 +6,9 @@ import jwt
 import pytest
 from dpdpcms_py.kernel import otp_api, principal_otp, security
 from dpdpcms_py.kernel.errors import ApiError
-from tests.test_defect_fixes import FID, otp_store  # noqa: F401 (fixture)
-from tests.test_p17_remediation import _login, _request, otp  # noqa: F401 (fixture)
+from tests.modmap import consent
+from tests.test_defect_fixes import FID, _ctx, otp_store  # noqa: F401 (fixture)
+from tests.test_p17_remediation import IP, USER, _login, _request, otp  # noqa: F401 (fixture)
 
 
 def _claims(token):
@@ -127,3 +128,88 @@ def test_send_without_a_request_id_is_a_503(api):
     with pytest.raises(ApiError) as err:
         otp_api.send("asha@example.com", None)
     assert err.value.status == 503
+
+
+# ---- the principal login uses the OTP API in EMAIL_OTP mode ---------------------------------
+
+
+def _login_with(code, request_id, user=USER):
+    payload = {"fiduciary_id": FID, "user_id": user, "otp": code}
+    if request_id is not None:
+        payload["otp_request_id"] = request_id
+    ctx = _ctx("public", "principal", "principal_login", payload)
+    ctx.source_ip = IP
+    return consent.PrincipalService().principal_login(ctx)
+
+
+def test_send_goes_to_the_otp_api_and_returns_the_request_id(otp, api):  # noqa: F811
+    store, _ = otp
+    api.answer(201, {"otp_request_id": "r-1", "expires_in_sec": 600})
+    assert _request() == {"success": True, "message": "OTP sent.", "expires_in_minutes": 10, "otp_request_id": "r-1"}
+    assert api.calls[0]["payload"]["email"] == USER
+    assert store.rows == [] and store.webhooks == []
+
+
+def test_right_code_logs_in_with_an_email_otp_token(otp, api):  # noqa: F811
+    _, fake = otp
+    api.answer(200, {"email": USER})
+    result = _login_with("123456", "r-1")
+    assert result["success"] is True
+    assert _claims(result["token"])["login_method"] == "EMAIL_OTP"
+    assert fake.failures == [] and len(fake.successes) == 1
+
+
+def test_capitals_and_spaces_in_the_typed_email_still_log_in(otp, api):  # noqa: F811
+    api.answer(200, {"email": "asha@example.com"})
+    assert _login_with("123456", "r-1", user=" Asha@Example.com ")["success"] is True
+
+
+def test_code_verified_for_another_email_is_refused_and_counted(otp, api):  # noqa: F811
+    _, fake = otp
+    api.answer(200, {"email": "mallory@example.com"})
+    with pytest.raises(ApiError) as err:
+        _login_with("123456", "r-other")
+    assert (err.value.status, err.value.message) == (401, "Invalid OTP or account not found.")
+    assert len(fake.failures) == 2 and fake.successes == []
+
+
+def test_wrong_code_passes_on_attempts_left_and_is_counted(otp, api):  # noqa: F811
+    _, fake = otp
+    api.answer(400, {"error_code": "OTP_INVALID", "attempts_left": 4})
+    with pytest.raises(ApiError) as err:
+        _login_with("000000", "r-1")
+    assert (err.value.status, err.value.message) == (401, "Incorrect code. 4 attempts left.")
+    assert len(fake.failures) == 2
+
+
+def test_otp_api_down_is_a_503_and_not_counted_as_a_wrong_code(otp, api):  # noqa: F811
+    _, fake = otp
+    api.answer(None, "timed out")
+    with pytest.raises(ApiError) as err:
+        _login_with("123456", "r-1")
+    assert err.value.status == 503
+    assert fake.failures == [] and fake.successes == []
+
+
+def test_login_without_a_request_id_is_a_400(otp, api):  # noqa: F811
+    with pytest.raises(ApiError) as err:
+        _login_with("123456", None)
+    assert (err.value.status, err.value.message) == (400, "Request a new code and try again.")
+    assert api.calls == []
+
+
+def test_not_configured_keeps_the_webhook_path(otp, monkeypatch):  # noqa: F811
+    store, _ = otp
+    monkeypatch.setattr(otp_api, "configured", lambda: False)
+    assert "otp_request_id" not in _request()
+    assert len(store.rows) == 1
+    assert _login(store.last_code)["success"] is True
+
+
+@pytest.mark.parametrize("mode", ["DUMMY_OTP", "SMS_OTP"])
+def test_other_modes_never_call_the_otp_api(otp, api, monkeypatch, mode):  # noqa: F811
+    store, _ = otp
+    store.mode = mode
+    monkeypatch.setattr(principal_otp, "dummy_allowed", lambda: True)
+    _request()
+    assert api.calls == []

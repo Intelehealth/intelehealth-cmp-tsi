@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from dpdpcms_py.kernel import db, pii, principal_otp, throttle
+from dpdpcms_py.kernel import db, otp_api, pii, principal_otp, throttle
 from dpdpcms_py.kernel.context import RequestContext
 from dpdpcms_py.kernel.errors import ApiError
 from dpdpcms_py.kernel.security import principal_token
@@ -86,6 +86,16 @@ class PrincipalService(Service):
             if not principal_otp.dummy_allowed():
                 raise ApiError(403, "Forbidden", "Evaluation OTP mode is disabled on this deployment.")
             return {"success": True, "message": "Evaluation mode: no OTP is sent."}
+        if mode == "EMAIL_OTP" and otp_api.configured():
+            # The OTP API generates, emails and later checks the code; nothing is
+            # stored here. The page sends otp_request_id back with the code.
+            sent = otp_api.send(user_id, ctx.source_ip)
+            return {
+                "success": True,
+                "message": "OTP sent.",
+                "expires_in_minutes": sent["expires_in_sec"] // 60,
+                "otp_request_id": sent["otp_request_id"],
+            }
         subject = principal_otp.subject_key(fid, user_id)
         recent = db.one(
             "SELECT COUNT(*) AS count FROM principal_otps WHERE subject_hash = %s AND created_at > NOW() - make_interval(mins => %s)",
@@ -139,6 +149,8 @@ class PrincipalService(Service):
             if not principal_otp.dummy_allowed() or not principal_otp.dummy_matches(supplied):
                 self._otp_throttle_failure(fid, user_id, ctx.source_ip)
                 raise ApiError(401, "Unauthorized", "Invalid OTP or account not found.")
+        elif mode == "EMAIL_OTP" and otp_api.configured():
+            self._verify_with_otp_api(ctx, fid, user_id, supplied)
         elif not self._consume_otp(fid, user_id, supplied):
             self._otp_throttle_failure(fid, user_id, ctx.source_ip)
             log_event(user_id, fid, "APP", None, "PRINCIPAL_LOGIN_FAILURE", {"reason": "Invalid or expired OTP."})
@@ -159,6 +171,29 @@ class PrincipalService(Service):
             "persona": persona,
             "sync_token": token,
         }
+
+    def _verify_with_otp_api(self, ctx: RequestContext, fid: str, user_id: str, supplied: str) -> None:
+        """Check the code with the OTP API; returns only when it proves `user_id`.
+
+        A wrong, expired or used code (401) counts against the login throttle like
+        any other failed code. An outage or a lockout upstream does not: it says
+        nothing about whether the caller knew the code."""
+        otp_request_id = str(ctx.payload.get("otp_request_id") or "").strip()
+        if not otp_request_id:
+            raise ApiError(400, "Bad Request", "Request a new code and try again.")
+        try:
+            verified_email = otp_api.verify(otp_request_id, supplied, ctx.source_ip)
+        except ApiError as exc:
+            if exc.status == 401:
+                self._otp_throttle_failure(fid, user_id, ctx.source_ip)
+                log_event(user_id, fid, "APP", None, "PRINCIPAL_LOGIN_FAILURE", {"reason": "Invalid or expired OTP."})
+            raise
+        # The request id comes from the browser: the code it names must have been
+        # sent to this very id, or one person's code would log in as another.
+        if (pii.normalize(verified_email) or "").lower() != user_id.lower():
+            self._otp_throttle_failure(fid, user_id, ctx.source_ip)
+            log_event(user_id, fid, "APP", None, "PRINCIPAL_LOGIN_FAILURE", {"reason": "OTP verified for another id."})
+            raise ApiError(401, "Unauthorized", "Invalid OTP or account not found.")
 
     @staticmethod
     def _portal_session(fid: str) -> dict:
