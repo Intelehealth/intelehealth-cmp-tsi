@@ -4,6 +4,8 @@
     let selectedFiduciaryId = null;
     let selectedOtpMode = 'DUMMY_OTP';
     let otpRequested = false;
+    // EMAIL_OTP through the OTP API: the id of the code request, sent back with the code.
+    let otpRequestId = null;
     let selectedPersonaId = null;
     let personaList = [];
 
@@ -15,6 +17,7 @@
         const userIdInput = document.getElementById('user-id');
         const otpLabel = document.getElementById('otp-label');
         otpRequested = false;
+        otpRequestId = null;
 
         if (selectedOtpMode === 'EMAIL_OTP') {
             userIdLabel.textContent = 'Email';
@@ -48,6 +51,14 @@
         }
     }
 
+    // A code request belongs to the id it was sent to: a changed id needs a new code.
+    document.getElementById('user-id').addEventListener('input', () => {
+        if (!otpRequestId) return;
+        otpRequestId = null;
+        otpRequested = false;
+        document.getElementById('login-btn').disabled = true;
+    });
+
     document.getElementById('send-otp-btn').addEventListener('click', async () => {
         const userId = document.getElementById('user-id').value.trim();
         if (!selectedFiduciaryId) return showError('Please select an organisation.');
@@ -58,10 +69,18 @@
         btn.disabled = true;
         btn.textContent = 'Sending...';
         try {
-            await publicApiCall('/api/v1/public/principal', 'request_principal_otp', {
+            const res = await publicApiCall('/api/v1/public/principal', 'request_principal_otp', {
                 fiduciary_id: selectedFiduciaryId,
                 user_id: userId
             });
+            // publicApiCall returns the error body rather than throwing, so a refused
+            // send (rate limit, bad address, mail failure) must be read from the answer.
+            if (!res || !res.success) {
+                otpRequestId = null;
+                showError(res && res.message ? res.message : 'Could not send OTP. Please try again.');
+                return;
+            }
+            otpRequestId = res.otp_request_id || null;
             otpRequested = true;
             document.getElementById('login-btn').disabled = false;
             const channel = selectedOtpMode === 'EMAIL_OTP' ? 'email' : 'mobile number';
@@ -217,6 +236,7 @@
 
         const loginBody = { fiduciary_id: selectedFiduciaryId, user_id: userId, otp: otp };
         if (selectedPersonaId) loginBody.persona = selectedPersonaId;
+        if (otpRequestId) loginBody.otp_request_id = otpRequestId;
 
         try {
             const res = await publicApiCall('/api/v1/public/principal', 'principal_login', loginBody);
