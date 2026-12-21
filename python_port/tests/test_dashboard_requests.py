@@ -1,7 +1,7 @@
 """The privacy dashboard lists the logged-in principal's own open rights requests.
 
 list_user_dpr_requests reads dpr_request for one principal: the requests whose
-verified email or identifier is theirs and that are not closed. It gives the
+identifier is theirs and that are not closed. It gives the
 reference, the right, the dates and the status, and nothing a third party who
 filed on their behalf may have written.
 """
@@ -80,12 +80,24 @@ def test_a_principal_gets_their_own_open_requests(fake):
     assert set(rows[0]) == SHOWN
 
 
-def test_the_query_takes_open_requests_of_that_email_or_identifier_only(fake):
+def test_the_query_takes_open_requests_of_that_identifier_only(fake):
     GrievanceService().list_user_dpr_requests(_as_principal(user="Asha@Example.com"))
     sql = " ".join(fake.sql.split())
     assert "d.status <> 'CLOSED'" in sql
-    assert "lower(d.verified_email) = lower(%s) OR lower(d.identifier) = lower(%s)" in sql
-    assert fake.params.count("Asha@Example.com") == 2
+    assert "lower(d.identifier) = lower(%s)" in sql
+    # Only the identifier decides whose a request is: not the email the form verified.
+    assert "verified_email" not in sql
+    assert fake.params.count("Asha@Example.com") == 1
+
+
+def test_the_list_is_ordered_by_status_then_by_submitted_date(fake):
+    GrievanceService().list_user_dpr_requests(_as_principal())
+    sql = " ".join(fake.sql.split())
+    order = sql[sql.index("ORDER BY") :]
+    # Statuses in the order a request moves through them, newest request first within one.
+    assert order.startswith("ORDER BY CASE d.status WHEN 'NEW' THEN 0 WHEN 'AWAITING_VERIFICATION' THEN 1")
+    assert "ELSE 99 END, d.submitted_at DESC, d.request_id DESC" in order
+    assert "due_date" not in order
 
 
 def test_nothing_a_third_party_wrote_is_read(fake):
@@ -160,8 +172,10 @@ def test_the_dashboard_tab_lists_open_requests_from_dpr_request():
 def test_db_only_the_principals_own_open_requests_come_back(tx):
     with tx.cursor() as cur:
         fid = _pin(cur)
-        mine_by_id = _insert_request(cur, "u-1", right="DATA_ACCESS_REQUEST", identifier="Asha@Example.com")
-        mine_by_email = _insert_request(
+        mine = _insert_request(cur, "u-1", right="DATA_ACCESS_REQUEST", identifier="Asha@Example.com")
+        mine_too = _insert_request(cur, "u-5", right="ERASURE_REQUEST", identifier="asha@example.com")
+        # Verified by this person's email on the form, but about someone else's identifier.
+        about_another = _insert_request(
             cur, "u-2", right="ERASURE_REQUEST", identifier="OPENMRS-9", verified_email="asha@example.com"
         )
         closed = _insert_request(cur, "u-3", identifier="asha@example.com")
@@ -171,8 +185,8 @@ def test_db_only_the_principals_own_open_requests_come_back(tx):
     ctx.fiduciary_id = fid
     rows = GrievanceService().list_user_dpr_requests(ctx)
     refs = {r["request_ref"] for r in rows}
-    assert refs == {mine_by_id["request_ref"], mine_by_email["request_ref"]}
-    assert other["request_ref"] not in refs
+    assert refs == {mine["request_ref"], mine_too["request_ref"]}
+    assert other["request_ref"] not in refs and about_another["request_ref"] not in refs
     assert all(set(r) == SHOWN for r in rows)
     assert {r["right_name"] for r in rows} == {"Right to Access Information", "Right to PD Erasure"}
 

@@ -8730,7 +8730,7 @@
     },
     "/api/v1/admin/grievance/list_user_dpr_requests": {
       "get": {
-        "description": "One principal's own requests that are not closed, what is due first.\n\nFor the privacy dashboard. A request is the principal's when its verified\nemail is theirs (filed through the request form) or its identifier is\n(filed from the dashboard or an app, or by someone else on their behalf),\nletter case ignored. Only the reference, the right, the dates and the\nstatus are read: the text, the name and the requester's details may have\nbeen written by a third party and are not this caller's to see.\n\nRequires permission grievance:read.",
+        "description": "One principal's own requests that are not closed, by status, newest first within one.\n\nFor the privacy dashboard. A request is the principal's when its\nidentifier is their id, letter case ignored: the identifier names the\ndata principal the request is about, whoever filed it and by whatever\nroute. The email the request form verified is not used: it is the\nrequester's, who may be filing about someone else. Only the reference,\nthe right, the dates and the status are read: the text, the name and the\nrequester's details may have been written by a third party and are not\nthis caller's to see.\n\nRequires permission grievance:read.",
         "operationId": "admin_grievance_list_user_dpr_requests_get",
         "parameters": [
           {
@@ -8800,7 +8800,7 @@
         "x-required-permission": "grievance:read"
       },
       "post": {
-        "description": "One principal's own requests that are not closed, what is due first.\n\nFor the privacy dashboard. A request is the principal's when its verified\nemail is theirs (filed through the request form) or its identifier is\n(filed from the dashboard or an app, or by someone else on their behalf),\nletter case ignored. Only the reference, the right, the dates and the\nstatus are read: the text, the name and the requester's details may have\nbeen written by a third party and are not this caller's to see.\n\nRequires permission grievance:read.",
+        "description": "One principal's own requests that are not closed, by status, newest first within one.\n\nFor the privacy dashboard. A request is the principal's when its\nidentifier is their id, letter case ignored: the identifier names the\ndata principal the request is about, whoever filed it and by whatever\nroute. The email the request form verified is not used: it is the\nrequester's, who may be filing about someone else. Only the reference,\nthe right, the dates and the status are read: the text, the name and the\nrequester's details may have been written by a third party and are not\nthis caller's to see.\n\nRequires permission grievance:read.",
         "operationId": "admin_grievance_list_user_dpr_requests",
         "requestBody": {
           "content": {
@@ -21385,7 +21385,7 @@
     },
     "/api/v1/client/grievance/list_user_dpr_requests": {
       "get": {
-        "description": "One principal's own requests that are not closed, what is due first.\n\nFor the privacy dashboard. A request is the principal's when its verified\nemail is theirs (filed through the request form) or its identifier is\n(filed from the dashboard or an app, or by someone else on their behalf),\nletter case ignored. Only the reference, the right, the dates and the\nstatus are read: the text, the name and the requester's details may have\nbeen written by a third party and are not this caller's to see.\n\nRequires API key scope READ.",
+        "description": "One principal's own requests that are not closed, by status, newest first within one.\n\nFor the privacy dashboard. A request is the principal's when its\nidentifier is their id, letter case ignored: the identifier names the\ndata principal the request is about, whoever filed it and by whatever\nroute. The email the request form verified is not used: it is the\nrequester's, who may be filing about someone else. Only the reference,\nthe right, the dates and the status are read: the text, the name and the\nrequester's details may have been written by a third party and are not\nthis caller's to see.\n\nRequires API key scope READ.",
         "operationId": "client_grievance_list_user_dpr_requests_get",
         "parameters": [
           {
@@ -21459,7 +21459,7 @@
         "x-required-scope": "READ"
       },
       "post": {
-        "description": "One principal's own requests that are not closed, what is due first.\n\nFor the privacy dashboard. A request is the principal's when its verified\nemail is theirs (filed through the request form) or its identifier is\n(filed from the dashboard or an app, or by someone else on their behalf),\nletter case ignored. Only the reference, the right, the dates and the\nstatus are read: the text, the name and the requester's details may have\nbeen written by a third party and are not this caller's to see.\n\nRequires API key scope READ.",
+        "description": "One principal's own requests that are not closed, by status, newest first within one.\n\nFor the privacy dashboard. A request is the principal's when its\nidentifier is their id, letter case ignored: the identifier names the\ndata principal the request is about, whoever filed it and by whatever\nroute. The email the request form verified is not used: it is the\nrequester's, who may be filing about someone else. Only the reference,\nthe right, the dates and the status are read: the text, the name and the\nrequester's details may have been written by a third party and are not\nthis caller's to see.\n\nRequires API key scope READ.",
         "operationId": "client_grievance_list_user_dpr_requests",
         "requestBody": {
           "content": {

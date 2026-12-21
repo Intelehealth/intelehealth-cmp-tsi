@@ -2862,7 +2862,7 @@
     },
     "/api/v1/client/grievance/list_user_dpr_requests": {
       "get": {
-        "description": "One principal's own requests that are not closed, what is due first.\n\nRequires API key scope READ.",
+        "description": "One principal's own requests that are not closed, by status, newest first within one.\n\nRequires API key scope READ.",
         "operationId": "client_grievance_list_user_dpr_requests_get",
         "parameters": [
           {
@@ -2936,7 +2936,7 @@
         "x-required-scope": "READ"
       },
       "post": {
-        "description": "One principal's own requests that are not closed, what is due first.\n\nRequires API key scope READ.",
+        "description": "One principal's own requests that are not closed, by status, newest first within one.\n\nRequires API key scope READ.",
         "operationId": "client_grievance_list_user_dpr_requests",
         "requestBody": {
           "content": {
