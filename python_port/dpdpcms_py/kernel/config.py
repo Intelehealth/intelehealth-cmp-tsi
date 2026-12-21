@@ -145,6 +145,11 @@ class Settings:
     # Rights-portal DUMMY_OTP mode accepts a fixed code, i.e. no authentication.
     # Off unless TSI_DPDP_CMS_ENV=local or ALLOW_DUMMY_OTP=true.
     allow_dummy_otp: bool = False
+    # Rights-portal EMAIL_OTP codes are sent and checked by the OTP API when both
+    # OTP_API_BASE and OTP_API_KEY are set; otherwise by the OTP-category webhook.
+    otp_api_base: str = ""
+    otp_api_key: str = ""
+    otp_api_timeout_seconds: int = 20
     # SA-09: days a purge may stay unconfirmed before the DPO is told.
     purge_completion_sla_days: int = 30
     # CC-05: DigiLocker partner verifier for guardian identity (empty = not configured).
@@ -249,6 +254,9 @@ class Settings:
             purge_notice_hours=int(os.getenv("PURGE_NOTICE_HOURS", "48")),
             grievance_escalation_hours=int(os.getenv("GRIEVANCE_ESCALATION_HOURS", "24")),
             allow_dummy_otp=os.getenv("ALLOW_DUMMY_OTP", dummy_default).lower() in {"1", "true", "yes"},
+            otp_api_base=os.getenv("OTP_API_BASE", "").strip().rstrip("/"),
+            otp_api_key=os.getenv("OTP_API_KEY", "").strip(),
+            otp_api_timeout_seconds=int(os.getenv("OTP_API_TIMEOUT_SECONDS", "20")),
             purge_completion_sla_days=int(os.getenv("PURGE_COMPLETION_SLA_DAYS", "30")),
             digilocker_verify_url=os.getenv("DIGILOCKER_VERIFY_URL", ""),
             sso_issuer=os.getenv("SSO_ISSUER", ""),
