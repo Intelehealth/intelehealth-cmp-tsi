@@ -638,6 +638,13 @@ async def categorized_api_func(request: Request, category: str, service: str, fu
     return await dispatch(request, category, service, func)
 
 
+# Pages and their scripts are deployed together with the API they call. With no
+# Cache-Control a browser keeps a script for hours on its own heuristic, and an
+# old page then talks to a new server. no-cache = keep the copy, but ask first
+# (the ETag makes that a cheap 304).
+_REVALIDATE = {"Cache-Control": "no-cache"}
+
+
 @app.get("/{full_path:path}")
 async def static_or_index(full_path: str):
     # CF-01: WEB-INF (validator schemas, server config) is never served, matching
@@ -665,5 +672,5 @@ async def static_or_index(full_path: str):
         text = path.read_text(encoding="utf-8", errors="ignore")
         if settings.brand_name != "TSI DPDP CMS":
             text = text.replace("TSI DPDP CMS", settings.brand_name)
-        return HTMLResponse(text)
-    return FileResponse(path)
+        return HTMLResponse(text, headers=_REVALIDATE)
+    return FileResponse(path, headers=_REVALIDATE)

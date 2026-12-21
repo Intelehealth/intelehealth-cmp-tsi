@@ -220,3 +220,18 @@ def test_other_modes_never_call_the_otp_api(otp, api, monkeypatch, mode):  # noq
     monkeypatch.setattr(principal_otp, "dummy_allowed", lambda: True)
     _request()
     assert api.calls == []
+
+
+# ---- a deploy reaches the browser ------------------------------------------------------------
+
+
+@pytest.mark.parametrize("path", ["/rights/index.js", "/rights/index.html"])
+def test_web_files_are_revalidated_so_a_deploy_is_not_masked_by_a_cached_copy(path):
+    # Without a Cache-Control header browsers keep a script for hours on their own
+    # heuristic; an old login page then calls the new server without otp_request_id.
+    from dpdpcms_py.main import app
+    from fastapi.testclient import TestClient
+
+    response = TestClient(app).get(path)
+    assert response.status_code == 200
+    assert response.headers["Cache-Control"] == "no-cache"
